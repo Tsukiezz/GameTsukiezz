@@ -7,6 +7,18 @@ if(creatureArt.kinds.includes(kind))return creatureArt.create(kind,-1);const roo
     function safe(x,z){const y=worldSurface.height(x,z);return worldExpansion.antarctic(x,z)&&!riverBoat.waterAt(x,z)&&!moonRailway.infrastructureAt(x,z)&&Math.hypot(x+700,z-2200)>160&&Math.hypot(x-snowQueen.home.x,z-snowQueen.home.z)>150&&Math.abs(worldSurface.height(x+2,z)-y)<1&&!checkCollision(x,z,y,.5);}
     for(let i=0;i<100;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const kind=i%4?'penguin':'polar_bear';let pos=null;for(let j=0;j<40;j++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const x=[-1100,1800,-2400,500][i%4]+Math.sin(i*2.4+j*.6)*(40+j*5),z=[1750,2700,2800,1800][i%4]+Math.cos(i*2.1+j*.4)*(40+j*5);if(safe(x,z)){pos=new THREE.Vector3(x,worldSurface.height(x,z),z);break;}}if(!pos)continue;const {root,limbs}=model(kind);root.name='PolarWildlife_'+kind;root.position.copy(pos);group.add(root);actors.push({kind,group:root,limbs,home:pos.clone(),phase:i*.7});}
     const radius={low:130,balanced:340,ultra:700};function applyProfile(key){profile=radius[key]?key:'low';}
-    function update(dt){time+=dt;clock+=dt;if(clock<(profile==='low'?.12:.06))return;const step=clock;clock=0;group.visible=gameState.isPlaying;if(!gameState.isPlaying)return;for(const a of actors){const visible=a.home.distanceTo(playerGroup.position)<radius[profile];a.group.visible=visible;if(!visible)continue;const x=a.home.x+Math.sin(time*.16+a.phase)*4,z=a.home.z+Math.cos(time*.13+a.phase)*4;if(safe(x,z)){a.group.position.set(x,worldSurface.height(x,z),z);a.group.rotation.y=Math.atan2(-Math.cos(time*.16+a.phase),Math.sin(time*.13+a.phase));}a.group.rotation.z=Math.sin(time*4+a.phase)*.035;}}
+    function update(dt){time+=dt;clock+=dt;if(clock<(profile==='low'?.12:.06))return;const step=clock;clock=0;group.visible=gameState.isPlaying;if(!gameState.isPlaying)return;for(const a of actors){const visible=a.home.distanceTo(playerGroup.position)<radius[profile];a.group.visible=visible&&!window.worldWeather?.wildlifeDown(a);if(!a.group.visible||window.relicSkills?.blocksCombat(a.group))continue;
+        if(worldWeather.kind==='bloodMoon'&&!gameState.inDialogue&&!document.querySelector('.modal-overlay.active')&&
+            a.group.position.distanceToSquared(playerGroup.position)<56**2){
+            const pos=a.group.position,dx=playerGroup.position.x-pos.x,dz=playerGroup.position.z-pos.z,distance=Math.hypot(dx,dz);
+            if(distance>1.95){
+                const travel=Math.min(distance-1.8,2.8*step),x=pos.x+travel*dx/distance,z=pos.z+travel*dz/distance;
+                if(safe(x,z)){pos.set(x,worldSurface.height(x,z),z);a.group.rotation.y=Math.atan2(-dx,-dz);}
+            }
+            worldWeather.wildlifeAttack(a,pos,a.kind==='polar_bear'?16:5,2.5);
+            a.group.rotation.z=Math.sin(time*9+a.phase)*.065;
+            continue;
+        }
+        const x=a.home.x+Math.sin(time*.16+a.phase)*4,z=a.home.z+Math.cos(time*.13+a.phase)*4;if(safe(x,z)){a.group.position.set(x,worldSurface.height(x,z),z);a.group.rotation.y=Math.atan2(-Math.cos(time*.16+a.phase),Math.sin(time*.13+a.phase));}a.group.rotation.z=Math.sin(time*4+a.phase)*.035;}}
     window.polarEcology={group,actors,species:['penguin','polar_bear'],preview(kind){return ['penguin','polar_bear'].includes(kind)?model(kind).root:null;},safe,applyProfile,update};
 }

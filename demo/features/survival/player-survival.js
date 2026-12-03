@@ -5,9 +5,9 @@ async function installPlayerSurvival(){
     Object.assign(gameState,{stamina:100,maxStamina:100,oxygen:100,maxOxygen:100});
     let swimming=false,underwater=false,exhausted=false,sprinting=false,oxygenDamage=0;
     function inOriginalLake(x,z){return Math.hypot((x-lake.x)/lake.rx,(z-lake.z)/lake.rz)<.99;}
-    function inLakeColumn(x,z){return Boolean(window.moonveilPalace?.waterAt(x,z))||Boolean(window.worldExpansion?.waterAt(x,z))||inOriginalLake(x,z)||Boolean(window.mangroveRealm?.waterAt(x,z)||window.riverRealm?.waterAt(x,z));}
-    function surfaceAt(x,z){return window.moonveilPalace?.waterAt(x,z)?.y??window.worldExpansion?.waterAt(x,z)?.y??window.mangroveRealm?.waterAt(x,z)?.y??window.riverRealm?.waterAt(x,z)?.y??(inOriginalLake(x,z)?lake.waterY:null);}
-    function bottomAt(x,z){if(window.moonveilPalace?.affects(x,z))return window.worldSurface?.height(x,z)??moonveilPalace.designed(x,z);return window.worldExpansion?.height(x,z)??window.mangroveRealm?.ground(x,z)??window.riverRealm?.ground(x,z)??realmTerrainHeight(x,z);}
+    function inLakeColumn(x,z){return Boolean(window.moonveilPalace?.waterAt(x,z))||Boolean(window.whiteSea?.waterAt(x,z)||window.worldExpansion?.waterAt(x,z))||inOriginalLake(x,z)||Boolean(window.mangroveRealm?.waterAt(x,z)||window.riverRealm?.waterAt(x,z));}
+    function surfaceAt(x,z){return window.moonveilPalace?.waterAt(x,z)?.y??window.whiteSea?.waterAt(x,z)?.y??window.worldExpansion?.waterAt(x,z)?.y??window.mangroveRealm?.waterAt(x,z)?.y??window.riverRealm?.waterAt(x,z)?.y??(inOriginalLake(x,z)?lake.waterY:null);}
+    function bottomAt(x,z){if(window.moonveilPalace?.affects(x,z))return window.worldSurface?.height(x,z)??moonveilPalace.designed(x,z);return window.whiteSea?.height(x,z)??window.worldExpansion?.height(x,z)??window.mangroveRealm?.ground(x,z)??window.riverRealm?.ground(x,z)??realmTerrainHeight(x,z);}
     function inWater(p){if(window.undergroundNetwork?.inside(p))return false;const surface=surfaceAt(p.x,p.z),deck=window.mangroveRealm?.support(p.x,p.z,p.y);if(Number.isFinite(deck)&&deck>=surface-.6&&p.y>=deck-.15)return false;return surface!==null&&bottomAt(p.x,p.z)<surface-.3&&p.y<surface-.05&&!lakeMonsters.onBridge(p);}
     function active(){return gameState.isPlaying&&!gameState.inDialogue&&!document.querySelector('.modal-overlay.active');}
     function spend(){return active();}
@@ -29,7 +29,7 @@ async function installPlayerSurvival(){
         
         else gameState.stamina=Math.min(100,gameState.stamina+dt*(isSitting?22:14));
         if(underwater){
-            if(window.technologyCraft?.divingEquipped){gameState.oxygen=100;oxygenDamage=0;}else gameState.oxygen=Math.max(0,gameState.oxygen-dt*14);
+            if(window.technologyCraft?.divingProtected){gameState.oxygen=100;oxygenDamage=0;}else gameState.oxygen=Math.max(0,gameState.oxygen-dt*14);
             if(gameState.oxygen===0){oxygenDamage+=dt;while(oxygenDamage>=1){oxygenDamage--;window.playerLife?.noteDamage('oxygen');gameState.health=Math.max(0,gameState.health-8);}}
             if(gameState.health===0)respawn();
         }else{gameState.oxygen=Math.min(100,gameState.oxygen+dt*16);oxygenDamage=0;}
@@ -40,10 +40,10 @@ async function installPlayerSurvival(){
         isSitting=false;isGrounded=false;jumpVelocityY=0;jumpY=0;
         const p=playerGroup.position,surface=surfaceAt(p.x,p.z)-.5,bottom=bottomAt(p.x,p.z)+.12;
         let velocity=0;
-        const suited=Boolean(window.technologyCraft?.divingEquipped);
+        const suited=Boolean(window.technologyCraft?.divingProtected);
         if(exhausted&&!suited)velocity=.6;
-        else if(keys.swimUp||keys.jump)velocity=suited?3.5:.6;
-        else if(keys.dive)velocity=suited?-3:-.4;
+        else if(keys.swimUp||keys.jump)velocity=suited?(technologyCraft.titanEquipped?5:3.5):.6;
+        else if(keys.dive)velocity=suited?(technologyCraft.titanEquipped?-4.5:-3):-.4;
         else if(p.y>surface)velocity=-1.5;
         let next=Math.max(bottom,Math.min(surface,p.y+velocity*dt));
         for(const c of nearbyColliders(p.x,p.z)){
@@ -67,6 +67,6 @@ async function installPlayerSurvival(){
     hint.textContent='Bơi: WASD · Space nổi lên · Q / Ctrl lặn · Shift bơi nhanh';gameHud.append(hint);
     window.playerSurvival={inLakeColumn,inWater,surfaceAt,bottomAt,refresh,update,vertical,environment,spend,respawn,
         get swimming(){return swimming;},get underwater(){return underwater;},get sprinting(){return sprinting;},
-        get speed(){return swimming?(window.technologyCraft?.divingEquipped?(keys.shift?5.2:3.8):.45):(sprinting?8:4.8);}};
+        get speed(){return swimming?(window.technologyCraft?.titanEquipped?(keys.shift?8.5:6.3):window.technologyCraft?.divingProtected?(keys.shift?5.2:3.8):.45):(sprinting?8:4.8);}};
     updatePlayerVitals();
 }

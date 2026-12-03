@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse,concurrent.futures,ctypes,hashlib,json,shutil,socket,subprocess,time,urllib.request,urllib.error
 ROOT=Path(__file__).resolve().parents[2];area=ROOT/'.runtime/desktop-test';area.mkdir(parents=True,exist_ok=True)
 parser=argparse.ArgumentParser();parser.add_argument('--keep-server',action='store_true');args=parser.parse_args()
-exe=area/'Tsuventure.exe';shutil.copyfile(ROOT/'Tsuventure.exe',exe);port=8897;base=f'http://127.0.0.1:{port}/';checks=[];processes=[]
+exe=area/'Tsuventure.exe';shutil.copyfile(ROOT/'downloads/Tsuventure.exe',exe);port=8897;base=f'http://127.0.0.1:{port}/';checks=[];processes=[]
 http=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def check(name,ok,detail=None):checks.append({'name':name,'ok':bool(ok),'detail':detail})
 def request(path='',method='GET',headers=None):

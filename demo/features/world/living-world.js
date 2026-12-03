@@ -73,8 +73,18 @@ async function installLivingWorld(){
     function update(dt){group.visible=gameState.isPlaying&&!window.evilCavern?.inside();if(!gameState.isPlaying)return;dt=Math.min(.1,Math.max(0,dt));const p=playerGroup.position,inCave=window.evilCavern?.inside(p);cullTimer+=dt;respawnTimer+=dt;
         if(cullTimer>.5){cullTimer=0;const range=currentProfileKey==='low'?220:460;for(const c of chunkGroups)c.group.visible=!inCave&&Math.hypot(p.x-c.x,p.z-c.z)<range;for(const a of actors)a.group.visible=!inCave&&p.distanceTo(a.group.position)<range*.7;}
         if(gameState.inDialogue||document.querySelector('.modal-overlay.active'))return;
-        for(const a of actors){a.age+=dt;if(!a.group.visible)continue;const pos=a.group.position;a.rest-=dt;a.phase+=dt;
+        for(const a of actors){a.age+=dt;if(window.worldWeather?.wildlifeDown(a)){a.group.visible=false;continue;}
+            if(!a.group.visible||window.relicSkills?.blocksCombat(a.group))continue;const pos=a.group.position;a.rest-=dt;a.phase+=dt;
             if(a.kind==='butterfly'){a.joints.forEach((j,i)=>j.rotation.z=(i?1:-1)*Math.sin(a.phase*15)*.9);pos.y=surface(pos.x,pos.z)+1.3+Math.sin(a.phase*2)*.6;}
+            if(window.worldWeather?.kind==='bloodMoon'&&!moonRailway.aboard&&!riverBoat.aboard&&p.distanceTo(pos)<58){
+                const dx=p.x-pos.x,dz=p.z-pos.z,distance=Math.hypot(dx,dz);
+                worldWeather.wildlifeAttack(a,pos,a.kind==='elephant'?15:6,2.8);
+                if(distance>1.8){
+                    const x=pos.x+dx/distance*dt*3,z=pos.z+dz/distance*dt*3;
+                    if(allowed(x,z,true,animalRadius(a.kind))){pos.set(x,surface(x,z)+(a.kind==='butterfly'?1.3:0),z);a.group.rotation.y=Math.atan2(-dx,-dz);}
+                }
+                continue;
+            }
             if(a.rest<=0){if(!a.destination||Math.hypot(a.destination.x-pos.x,a.destination.z-pos.z)<.8){a.destination=null;for(let i=0;i<12;i++){const angle=Math.random()*Math.PI*2,r=4+Math.random()*20,x=a.home.x+Math.cos(angle)*r,z=a.home.z+Math.sin(angle)*r;if(allowed(x,z,true,animalRadius(a.kind))){a.destination=new THREE.Vector3(x,surface(x,z),z);break;}}if(!a.destination)a.rest=2;}
                 if(a.destination){const delta=a.destination.clone().sub(pos);delta.y=0;const len=delta.length(),speed=a.kind==='butterfly'?1.6:a.kind==='cat'?.8:1.3,step=Math.min(len,speed*dt);delta.normalize();const x=pos.x+delta.x*step,z=pos.z+delta.z*step;if(allowed(x,z,true,animalRadius(a.kind))&&Math.abs(surface(x,z)-surface(pos.x,pos.z))<.25){pos.x=x;pos.z=z;if(a.kind!=='butterfly')pos.y=surface(x,z);a.group.rotation.y=Math.atan2(-delta.x,-delta.z);if(a.kind!=='butterfly')a.joints.forEach((j,i)=>j.rotation.x=Math.sin(a.phase*5+(i%2)*Math.PI)*.3);}else{a.destination=null;a.rest=2;}if(len<.8){a.destination=null;a.rest=1+Math.random()*4;}}
             }

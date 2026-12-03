@@ -297,6 +297,7 @@ function resolveCastleCeiling(x, z, previousY, nextY) {
             resolved=window.explorationUpdate?.ceiling(x,z,previousY,resolved)??resolved;
             resolved=window.desertRealm?.ceiling(x,z,previousY,resolved)??resolved;
             resolved=window.technologyBase?.ceiling(x,z,previousY,resolved)??resolved;
+            resolved=window.icePalace?.ceiling(x,z,previousY,resolved)??resolved;
             const deck=castleBridgeTop(x,z), underside=deck===null?null:deck-.8;
             if(underside!==null && previousY+PLAYER_HEIGHT<=underside && nextY+PLAYER_HEIGHT>underside)resolved=underside-PLAYER_HEIGHT;
             if(x < -136 || x > -84 || z < 88 || z > 148)return resolved;
@@ -329,7 +330,7 @@ function movePlayerWithCollisions(dx, dz) {
                     if(!onRailwayGround&&window.volcanicValley&&!volcanicValley.canTraverse(playerGroup.position,x,z,Boolean(window.crystalWings?.flying)))continue;
                     if(!undergroundStep&&window.crystalWings?.blockedAt(x,z,playerGroup.position.y))continue;
                     if(!onRailwayGround&&window.riverRealm&&!riverRealm.canTraverse(playerGroup.position,x,z,Boolean(window.crystalWings?.flying)))continue;
-                    if(window.terrainTraversal&&!terrainTraversal.canMove(playerGroup.position,x,z))continue;
+                    if(!undergroundStep&&window.terrainTraversal&&!terrainTraversal.canMove(playerGroup.position,x,z))continue;
                     if(!undergroundStep && isGrounded && jumpY===0 && !canCastleStep(x,z,playerGroup.position.y)) continue;
                     if (!checkCollision(x, z, playerGroup.position.y, PLAYER_RADIUS)) {
                         playerGroup.position[axis] += distance;
@@ -483,7 +484,7 @@ function getGroundElevation(px, pz, py = currentGroundY) {
 
 function checkCollision(px, pz, py = (playerGroup ? playerGroup.position.y : 0), playerRadius = 0.20) {
             if(window.undergroundNetwork?.owns(px,pz,py)&&!Number.isFinite(window.caveAccess?.surfaceSupport(px,pz,py)))return undergroundNetwork.blocked(px,pz,py,playerRadius);
-            if(window.caveAccess?.surfaceSolid(px,pz,py))return true;
+            if(window.caveAccess?.surfaceSolid(px,pz,py,playerRadius))return true;
             if(window.moonveilPalace?.blocked(px,pz,py,playerRadius))return true;
             if(window.voidDistrict?.blocked(px,pz,py,playerRadius))return true;
             if(window.grandTerminal?.blocked(px,pz,py,playerRadius))return true;
@@ -595,6 +596,7 @@ function queueMutantClump(gx, gz, scale = 1.0) {
 function fastTravelTo(tx, tz, name, explicitY = null) {
             window.playerLife?.resetFall();window.snowQueen?.release();window.candyRealm?.release();window.moonRailway?.leaveForRespawn();
             window.riverBoat?.packForTravel();
+            window.lunarRover?.packForTravel();
             window.mangroveRealm?.pause();
             window.volcanicValley?.pause();
             window.evilCavern?.pause();
@@ -627,6 +629,9 @@ function updateMinimap(px, pz, pRot) {
             const h = minimapCanvas.height;
             const riding = Boolean(window.moonRailway?.aboard);
             const span = riding ? 1800 : EXPANDED_REALM_DATA.mapSpan;
+            const spanLabel=minimapCanvas.parentElement.querySelector('.hud-minimap-header>span');
+            const mapTitle='BẢN ĐỒ · '+span+'m';
+            if(spanLabel&&spanLabel.textContent!==mapTitle)spanLabel.textContent=mapTitle;
             const scale = w / span;
             const cx = w / 2 - (riding ? px * scale : 0);
             const cy = h / 2 - (riding ? pz * scale : 0);
@@ -645,9 +650,12 @@ function updateMinimap(px, pz, pRot) {
             minimapCtx.stroke();
 
             // Landmarks blips
-            window.worldExpansion?.drawMinimap(minimapCtx,cx,cy,scale);
-            window.riverRealm?.drawMinimap(minimapCtx,cx,cy,scale);
-            window.mangroveRealm?.drawMinimap(minimapCtx,cx,cy,scale);
+            if(window.worldAtlas)worldAtlas.drawTerrain(minimapCtx,cx,cy,scale);
+            else {
+                window.worldExpansion?.drawMinimap(minimapCtx,cx,cy,scale);
+                window.riverRealm?.drawMinimap(minimapCtx,cx,cy,scale);
+                window.mangroveRealm?.drawMinimap(minimapCtx,cx,cy,scale);
+            }
             window.moonRailway?.drawMinimap(minimapCtx,cx,cy,scale);
             landmarksData.filter(lm=>!lm.hidden).forEach(lm => {
                 const lx = cx + lm.x * scale;
@@ -750,9 +758,10 @@ function advanceDialogue() {
         }
 
 function toggleSitting() {
-            if(window.explorationUpdate?.climbing||window.riverBoat?.aboard)return;
+            if(window.explorationUpdate?.climbing||window.riverBoat?.aboard||window.lunarRover?.aboard)return;
             if(window.moonRailway?.aboard){moonRailway.toggleSeat();return;}
             if (!gameState.isPlaying || gameState.inDialogue) return;
+            if(window.stationMobility?.standBench())return;
             isSitting = !isSitting;
             sfx.pickup();
 
@@ -785,15 +794,16 @@ function toggleSitting() {
         }
 
 function triggerAttack() {
-            if(window.explorationUpdate?.climbing)return;
+            if(window.explorationUpdate?.climbing||window.lunarRover?.aboard||window.inventoryWorkspace?.displayHeld)return;
             if((window.snowQueen?.frozen||window.candyRealm?.hypnotized)||window.riverRealm?.stunned||window.desertRealm?.petrified)return;
             if (isAttacking || !activeWeaponArm || gameState.inDialogue || !gameState.isPlaying || document.querySelector('.modal-overlay.active')) return;
             isAttacking = true;
             window.weaponSystem?.beginAttack();
             window.combatEffects?.playerAttack();
-            sfx.attackSound(false);
+            if(!window.relicSkills?.soundSwing())sfx.attackSound(false);
 
             heroAttackElapsed=0;
+            window.worldWeather?.beginWildlifeStrike();
             const combatSkin='hamster';
             window.lakeMonsters?.beginPlayerAttack(combatSkin);
             window.forestGuardian?.beginPlayerAttack(combatSkin);
@@ -810,10 +820,11 @@ function triggerAttack() {
         }
 
 function checkInteractables() {
+            if(window.lunarRover?.aboard){nearbyItem=null;hudPrompt.style.display="none";return;}
             window.treeWood?.refresh();
             if(window.explorationUpdate?.climbing){nearbyItem=null;hudPrompt.style.display="none";return;}
             const p = playerGroup.position;
-            let found = window.explorationUpdate?.nearby(p)||[window.santaGifts?.nearby(p),window.foodPickups?.nearby(p),window.candyProvisions?.nearby(p),window.westernHighlands?.nearby(p),window.monsterCamps?.nearby(p),window.templeSupplies?.nearby(p),window.solarFlashlight?.nearby(p),window.backpack?.nearbyLoot(p)].filter(item=>item&&isUsefulInteraction(item)).sort((a,b)=>a.pos.distanceToSquared(p)-b.pos.distanceToSquared(p))[0]||null;
+            let found = window.explorationUpdate?.nearby(p)||[window.santaGifts?.nearby(p),window.foodPickups?.nearby(p),window.candyProvisions?.nearby(p),window.westernHighlands?.nearby(p),window.monsterCamps?.nearby(p),window.templeSupplies?.nearby(p),window.solarFlashlight?.nearby(p),window.backpack?.nearbyLoot(p),window.stationMobility?.nearbyBench(p)].filter(item=>item&&isUsefulInteraction(item)).sort((a,b)=>a.pos.distanceToSquared(p)-b.pos.distanceToSquared(p))[0]||null;
             for (const item of interactables) {
                 if(found)break;
                 if (item.collected || !isUsefulInteraction(item)) continue;
@@ -839,12 +850,16 @@ function checkInteractables() {
         }
 
 function handleInteraction() {
+            if(window.lunarRover?.aboard){lunarRover.leave();return;}
+            if(window.inventoryWorkspace?.useHeld())return;
+            if(window.stationMobility?.standBench())return;
             if(window.grandTerminal?.vip.finishMassage())return;
             if(window.undergroundNetwork?.interact(nearbyItem))return;
             if(window.riverRealm?.stunned)return;
             if (!nearbyItem || gameState.inDialogue) return;
             const item = nearbyItem;
             if(!isUsefulInteraction(item)||window.explorationUpdate?.climbing)return;
+            if(window.stationMobility?.sitBench(item))return;
             if(window.grandTerminal?.vip?.interact(item))return;
             if(window.explorationUpdate?.interact(item))return;
             if(window.moonveilPalace?.interact(item))return;
@@ -860,11 +875,12 @@ function handleInteraction() {
             if(window.snowCrystals?.interact(item))return;
             if(window.volcanicValley?.interact(item))return;
             if(window.desertRealm?.interact(item))return;
-            if(window.gearSystem?.interact(item)||window.progressionLoot?.interact(item))return;
+            if(window.gearSystem?.interact(item)||window.progressionLoot?.interact(item)||window.spaceSmelter?.interact(item))return;
+            if(item===window.lunarRover?.boarding){lunarRover.board();return;}
             if(window.treeWood?.interact(item))return;
             if(window.riverBoat?.interact(item))return;
             if(window.solarFlashlight?.interact(item))return;
-            if(window.crystalWings?.interact(item))return;
+            if(window.voidMerchant?.interact(item)||window.icePalace?.interact(item))return;
             if(window.bachKhuyet?.interact(item))return;
             if(window.backpack?.interact(item))return;
             if (interactCastleUpgrade(item)) return;
@@ -934,6 +950,7 @@ function enterGame() {
         }
 
 function returnToHome() {
+            window.lunarRover?.packForTravel();
             window.mangroveRealm?.pause();
             window.volcanicValley?.pause();
             window.evilCavern?.pause();

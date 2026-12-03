@@ -1,45 +1,61 @@
 {
-  "bundle": "a332b6b1ad8ab0a997886764",
-  "files": 259,
-  "runtimeBytes": 107464658,
-  "exeBytes": 40449536,
-  "sha256": "6282e418a6f2abf6fc201a08a3ad5ae89f047b7ac5ab6e4756b6f4d1f38a07a7",
+  "bundle": "28cafc159eebefe30d20f018",
+  "files": 302,
+  "runtimeBytes": 128986659,
+  "exeBytes": 52390400,
+  "sha256": "f10e4d397e1faf543a5ae1c5854c9a96f5af304812ff0f76c37eaaf3c14f7082",
   "manifest": {
+    "core/account-service.json": {
+      "bytes": 61,
+      "sha256": "d0de49c94a16deac5dbc13048b205de73e567f67a29822fc4701d7176e5bce83"
+    },
+    "core/accounts.css": {
+      "bytes": 2244,
+      "sha256": "bd1bd42c15e7e8857bfb3adfca8909c3b7bfbb75d4d7fa90190a015a1004af09"
+    },
+    "core/accounts.js": {
+      "bytes": 7117,
+      "sha256": "5427716e386693f9d9cfef33609faea65bec4b48b422a8b0deb513fbfe0e2620"
+    },
     "core/audio.js": {
       "bytes": 5761,
       "sha256": "b182db605f2bb4d49cfa4ee3911f7c2c9d3a2d948a021e92abf42cc8b8454386"
     },
     "core/boot-manifest.json": {
-      "bytes": 7958,
-      "sha256": "aa2ec289b50351f0153e1039058a76063cdf8afc1c2a9f81edc457913a725479"
+      "bytes": 8607,
+      "sha256": "0da6dce711dba8ed363841e46f0d6316e182637a1b826929f18675d8b3df7241"
     },
     "core/castle-builder.js": {
       "bytes": 69794,
       "sha256": "7c7b16955846e4eb2b8e25a66d17dde299e552e8c2b4f7ebabd15cc0e54f44aa"
     },
     "core/game-boot.css": {
-      "bytes": 2441,
-      "sha256": "20dc50fbf5bfdd65be09c3e6edf07266cb9d7652b2dd8c7b11e11589ecbddf5c"
+      "bytes": 2464,
+      "sha256": "d746f9e74e7899237976916cbd1d38f1385ac04c4fa4086dff2383ccd8e1f26e"
     },
     "core/game-boot.js": {
-      "bytes": 8546,
-      "sha256": "dfb4f271231b4c3717a326fc1fbfef20719427628f6a3f5e360c90c578802176"
+      "bytes": 9308,
+      "sha256": "0faffaefec954b8a7a4e281ed39701795fb3217e8d50e8ca246dc6dfcf88cef1"
     },
     "core/game-loop.js": {
-      "bytes": 21444,
-      "sha256": "86fd159372dafa02ddfb759f65251d66ad85a857300a3e5f0a24c92fb144a1e9"
+      "bytes": 24641,
+      "sha256": "a9b461f5637b766196cccdc9fd584389e28bbc4be1565cc6ffda8a049ea510ca"
     },
     "core/hero-models.js": {
-      "bytes": 5619,
-      "sha256": "a3330941d3bb92fe2b353d8f7654216aa8c3471d3a7cb9001c80b69edc25dc0b"
+      "bytes": 5962,
+      "sha256": "c3cbe5223b8bc91525fe409d7bc931243350d9afe89766c22b55aa24dd32b41a"
+    },
+    "core/prepared-world.js": {
+      "bytes": 2276,
+      "sha256": "7e37e2bdf553ac957bafcf7c143c1400b889d3e6f1194163b22722ca3ad1b963"
     },
     "core/runtime-state.js": {
-      "bytes": 49903,
-      "sha256": "728466715991bd6e0a672fe37b5f2eb215a5f6af497ccef2f005419364ec8abe"
+      "bytes": 50245,
+      "sha256": "310d767867d375c159249bd6615800afa5d622ff8416e56937a0d371041b76f4"
     },
     "core/runtime.js": {
-      "bytes": 61422,
-      "sha256": "3f8af5076f1b685168bbcfaef9f6573a692916027466185070ceb2a041087d43"
+      "bytes": 60831,
+      "sha256": "dd8c250db00c14482811af66aee475cfd3c8de97dbc4bbfd417ffd53ae436244"
     },
     "features/arena/arena-relocation.js": {
       "bytes": 8511,
@@ -50,8 +66,8 @@
       "sha256": "83af43d8697406b791a05d7460b46636a6772039b1fc6cc574dc2e1c1c095d7b"
     },
     "features/arena/arena-tournament.js": {
-      "bytes": 16356,
-      "sha256": "3746b8c05c0360a22868dad7ccddbcdf03733ec74c147080f3c6b124861f9cbc"
+      "bytes": 17515,
+      "sha256": "bf4437e7e4c19042b60b5f16809306ba0fbdbed7a871cfdbfe0b6e93367c1073"
     },
     "features/arena/arena-warrior-tunnels.js": {
       "bytes": 3108,
@@ -82,16 +98,16 @@
       "sha256": "ea1d23635ee22f8b1ea1b190c13949b323b1c51cdcd9bb1c4ccfd2045f45ba4c"
     },
     "features/castle/moonveil-palace.js": {
-      "bytes": 15867,
-      "sha256": "6d7fadb10e50b739a392b3ef8f6de895b035373728d578e7241ab6090e3e0fc6"
+      "bytes": 18635,
+      "sha256": "fd57c36e33d1c9520ce85d68542127f9605f1bb6211d6b5494b0fdefd33b239d"
     },
     "features/cavern/cave-walkin.js": {
-      "bytes": 10567,
-      "sha256": "c0e6046dac37893fd7a8ee9b418a6694fdcab0eb5388c82e91a71db174c35fad"
+      "bytes": 10989,
+      "sha256": "8e25ca719d8868ffcea3eb7874aeb46eb18b1b790696746a9d912ea81186edac"
     },
     "features/cavern/cavern-surfaces.js": {
-      "bytes": 1491,
-      "sha256": "257b29748ccbf95c6dbbdfd2d051362132319e8e334c0bf89f0cbc59a20d4b7d"
+      "bytes": 1527,
+      "sha256": "0c372c3a312779f25130a717d7a150ca1afc24b98cb13a64361a601c02587c86"
     },
     "features/cavern/data/evil-cavern.js": {
       "bytes": 1112811,
@@ -102,32 +118,52 @@
       "sha256": "e71edfb4927fdeadefca7565ebe58b519f7634212ea57757627efacea1f49f54"
     },
     "features/cavern/evil-cavern.js": {
-      "bytes": 21159,
-      "sha256": "377a99ff4436c3e66a2bbdfea8bfd582a455b8356f73abb963d8e1128efbf29a"
+      "bytes": 26733,
+      "sha256": "408697da40b847248f05996b25226479a1d02c33907a8f78d59f2fbecb1e0cc8"
     },
     "features/cavern/underground-network.js": {
-      "bytes": 25220,
-      "sha256": "689c88d7cb49241a208ae888bf4e5127feb4857765c06b8cb11f7d631b8b3ce9"
+      "bytes": 34662,
+      "sha256": "fd2f505307671ef9c3b5c86cf9365a1548c5abaae724e5884a7ca1b5b9bd3df9"
+    },
+    "features/characters/assets/cast/concepts/mars_robot.webp": {
+      "bytes": 34202,
+      "sha256": "9b6805864ef9958471ecd5180782a598b5ded2b2195da28a082fc18f1a144978"
+    },
+    "features/characters/assets/cast/concepts/millennium_dragon.webp": {
+      "bytes": 51856,
+      "sha256": "a903fa2aa80201e88ff9a644f15897d186bff9359472539c2ca03430a7aef355"
+    },
+    "features/characters/assets/cast/concepts/monkey_king.webp": {
+      "bytes": 43204,
+      "sha256": "7c8c17b3fc9b1088a044061e904536db4b919ee92e3e438e45e6a81ba4d0d865"
+    },
+    "features/characters/assets/cast/concepts/ocean_queen.webp": {
+      "bytes": 43026,
+      "sha256": "56b3cc082442cc674f86885cb011ceaa67dbced5711f607b2a2bd571cef6d782"
+    },
+    "features/characters/assets/cast/concepts/space_moon_ninja.webp": {
+      "bytes": 35768,
+      "sha256": "2400427b78c7f1fd7da2cd7e6c923a6a210547aa21a96958cbff3d21473c988c"
     },
     "features/characters/assets/cast/mars_robot.webp": {
-      "bytes": 42400,
-      "sha256": "4bf8c2b071a4c581a7e8eef07c51f3996e01e22c7391ff1d3797d8d72c60e03d"
+      "bytes": 11370,
+      "sha256": "28ff08656c977dd9dd150388e4f798c81daf1e4afef4167df59b66ec89aaf75f"
     },
     "features/characters/assets/cast/millennium_dragon.webp": {
-      "bytes": 64588,
-      "sha256": "641ff6a433429a2566079eb337967ac4134183bcb0e2585dda79e5287af25b36"
+      "bytes": 19666,
+      "sha256": "7417702cc8a250b4d182c1fb2defc26217d089de10fdffcc7f6613ea0ff7733e"
     },
     "features/characters/assets/cast/monkey_king.webp": {
-      "bytes": 54212,
-      "sha256": "dd7a4ae631961e3b80aa840816eb0c031122bd8192cbf38be25963cec0580145"
+      "bytes": 16918,
+      "sha256": "0378ca808decdedd60bd383290cada82c59e58b947777c536b9aa256a0b4064e"
     },
     "features/characters/assets/cast/ocean_queen.webp": {
-      "bytes": 53524,
-      "sha256": "21646ce89079f658cd10b6fdba7a77a445db26825e228952a5f410c39ce01296"
+      "bytes": 14156,
+      "sha256": "0328eec76075c3104c37dd773dc833b1a0b3668e15f84ccf871c04696b7a3180"
     },
     "features/characters/assets/cast/space_moon_ninja.webp": {
-      "bytes": 43574,
-      "sha256": "acc7330f06a1b77526ede255f3a1c449a48947868fd98d62f8bcbbfe8614ca05"
+      "bytes": 13964,
+      "sha256": "82db8c0f9da371f09d6678f4823d27879c7f59abf270c43bad4e3a7e4ad8ffb4"
     },
     "features/characters/assets/hamster_warrior.jpg": {
       "bytes": 750925,
@@ -138,8 +174,8 @@
       "sha256": "9e4d0259478033e21e64417137ffda84dbbaba48e32207e38de2349299ce851f"
     },
     "features/characters/combat-balance.js": {
-      "bytes": 719,
-      "sha256": "0526fa4a2b2ecfc798394562aae49554f4a75d13d78951f5145c7f96f0eeed07"
+      "bytes": 873,
+      "sha256": "3838355e6879be299aebcd4a651fa0fc7e5d6d7226e4aea30416b81d0b65375b"
     },
     "features/characters/dragon-knight/model.js": {
       "bytes": 436589,
@@ -158,20 +194,20 @@
       "sha256": "5335e7614815f0d9bd73585bb13b7fe5b8e2e67dbc3d97a1fb380bbaea9b79da"
     },
     "features/characters/hero-animation.js": {
-      "bytes": 7354,
-      "sha256": "c956ee500df8302314811a7e3c520c663d61e24154a75a647b7ce5db52db90a4"
+      "bytes": 7377,
+      "sha256": "8f8fe1029367ff61d41f907aecb17cebb272c0895245a04e4fbfc3d35c6e6652"
     },
     "features/characters/hero-collection-data.js": {
-      "bytes": 3076552,
-      "sha256": "03380b8e483e8183dc2084fabb1d8f2a8051d9deb4feaba80453bfbafe1b0039"
+      "bytes": 6292505,
+      "sha256": "e53f4d51c60cfafe89c64501f321005949781e1e34a33bd4e6d60b2944b8fa77"
     },
     "features/characters/hero-motion.js": {
-      "bytes": 4848,
-      "sha256": "d66e1d8c80664d760b172cdee6a653daf39460dc9849fe8fa8938c27c3476909"
+      "bytes": 26927,
+      "sha256": "1e164b2f42a8f48bfff2d7b78a04c4bef3e8853ec908433e1f6b2cd67fce1e23"
     },
     "features/characters/hero-stat-sync.js": {
-      "bytes": 1768,
-      "sha256": "7719065ad7cdda9e56dcdd22fad5ec1efc8a863224bcab4221ae9f63c851996a"
+      "bytes": 1802,
+      "sha256": "68b428a6f3f3a13b495060a80c10b4facde2d63bce17fa2d33fac5f0e103dc59"
     },
     "features/characters/kingkong/ART.md": {
       "bytes": 1686,
@@ -210,12 +246,12 @@
       "sha256": "c137ff000e9aadb2f55cd9218c2beb95303c1ac8fd387316be470aa1f3ac85a7"
     },
     "features/characters/player-experience.js": {
-      "bytes": 8891,
-      "sha256": "8a7578411ef302b1656989cb388ff3bc96c5d9c981340b46fa64f4f09538e3dc"
+      "bytes": 11530,
+      "sha256": "cc7a00d2109d6c303c23f50eeeea5337cc2431adbf56d0ba968684a11470fc74"
     },
     "features/creatures/actor-animation.js": {
-      "bytes": 19648,
-      "sha256": "a9e8a68dd5ec6f3b84243abcb5152dd690d250de41614241853aa7c01ca03936"
+      "bytes": 19792,
+      "sha256": "5178c9a416cf34371624d0fd6c20bab5743c4ee6fe4294e6d69e9bdfc1f8ab3c"
     },
     "features/creatures/creature-art.js": {
       "bytes": 4989,
@@ -226,28 +262,28 @@
       "sha256": "64d324c98abf0f98c7e99fe07047c2b911911d44d10d28620f9ce6268eda67fd"
     },
     "features/creatures/creature-refresh.js": {
-      "bytes": 2339,
-      "sha256": "44a0db1c967e9a3442c4a84e80d532a38c371e7fca0c1669f6ae1cce928ad581"
+      "bytes": 2402,
+      "sha256": "a22d52cb260c039dc23bf19c52fbc565e427cc6df252f875956929cd9892dfff"
     },
     "features/creatures/data/creature-studio.js": {
-      "bytes": 20569169,
-      "sha256": "9f4ffc853bc46fc6294405f529623b26d6164c9f55b06c9d0d8ab3e58911eb56"
+      "bytes": 23383534,
+      "sha256": "9d988ed5c483f0664b180bfea9ef266969fd6cf0cbb6a334d73e36936c67a433"
     },
     "features/desert/data/desert-assets.js": {
       "bytes": 151144,
       "sha256": "800bcef529111eb09e0f5592085c110e0278829dc72dc29e6bc32b7299400647"
     },
     "features/desert/desert-enemies.js": {
-      "bytes": 5805,
-      "sha256": "9dc79ba4ca039a8144a153db12b24d04a7b394f36b50b2880d9cb8ddd9e75ff1"
+      "bytes": 6039,
+      "sha256": "dfae85b005cff62887e995059e6ba6a38ac8b4103714523f8d5f341ba044bac5"
     },
     "features/desert/desert-layout.js": {
       "bytes": 4959,
       "sha256": "018c33b83436146fdc7f02416df5af9b0b8473fc25e3a7f2e15a11686a9b9b47"
     },
     "features/desert/desert-realm.js": {
-      "bytes": 23027,
-      "sha256": "de1471a18bb41eb4c7f5d50ee82eadc46bd64f2973220ca8acfd70e14ccc168e"
+      "bytes": 22050,
+      "sha256": "1349dbd0b65f44f3f14f8efa04f8ceb8d1245a3779710c785f76b505241fd493"
     },
     "features/desert/pyramid-floors.js": {
       "bytes": 5239,
@@ -330,24 +366,24 @@
       "sha256": "8a79957bccc943cacd7252d4b7382eaa2fccca87ac77ba689bd34bdfeceff6b1"
     },
     "features/forest/forest-guardian.js": {
-      "bytes": 13119,
-      "sha256": "0712e81b4bb4511c813c4ae4c2c4e08056b2dfa89c47efb58a7047072cb496b9"
+      "bytes": 13767,
+      "sha256": "949c3b80a0c78e83ae0de5a6e1a135793f257a70f71f320c2b0d358d9e19e3cc"
     },
     "features/forest/wildlife.js": {
       "bytes": 6491,
       "sha256": "f47b47bd52d430f319f99a794582a8e93f0e42cd05a01c8f47e6fd1924ca4d7d"
     },
     "features/hud/game-hud.css": {
-      "bytes": 18122,
-      "sha256": "23ef049ccb0d841adb52313caf76d53d360dca540f066018c415036fd2e88d49"
+      "bytes": 18562,
+      "sha256": "a1b3ef238d0eeaabe9874715ee654ea7ee1c8f9072a23744427445b7b29b92f0"
     },
     "features/hud/game-hud.js": {
-      "bytes": 12373,
-      "sha256": "9d753171eeda14cd6fbab052813c04f4a6d933e56ba50b5058bc0ab7dad2d8f8"
+      "bytes": 12362,
+      "sha256": "fac92a8f55efaa7898f4b225e9d3fb97ab75d4705bc7bff93d57f1733f421136"
     },
     "features/hud/game-shortcuts.js": {
-      "bytes": 4808,
-      "sha256": "95d22fa31e8ca3a929f1123e07756241cd344964a1819ee1988f00e457d2481f"
+      "bytes": 4836,
+      "sha256": "37a4635018402271107caf8481c680914e98c020efe5229bdb05d08b4b0dbc63"
     },
     "features/inventory/assets/bandage.svg": {
       "bytes": 383,
@@ -365,6 +401,14 @@
       "bytes": 37294,
       "sha256": "3daea3edd2a405557e706ae549b32248c3bb6f7ed82e8852f4bbbaeec2ffe45e"
     },
+    "features/inventory/assets/blender/crystal_star.png": {
+      "bytes": 46548,
+      "sha256": "c866de723a57c3b3683afd097600fe493ed063bb473ee9b146f1b6ed1a6ab52c"
+    },
+    "features/inventory/assets/blender/diamond.png": {
+      "bytes": 82203,
+      "sha256": "df345bbccb58a21162738aeac0da1a0362b5019ab4065434476c5dd7bd925051"
+    },
     "features/inventory/assets/blender/exit_map.png": {
       "bytes": 35493,
       "sha256": "97571bb2c90cb1bbefe85b428fba237df755f031b6dc57ab6a164dbf4f32b61b"
@@ -373,13 +417,37 @@
       "bytes": 34898,
       "sha256": "35cbe99c86d796dad0a132ec3882ace314fc10b4b573fa801ebd565f9b1e3550"
     },
+    "features/inventory/assets/blender/forest_relic_sword.png": {
+      "bytes": 39292,
+      "sha256": "a8fdd64facbfc054b5a2d89751be1a6057f0a12872b6c788008aa14c0108f9e7"
+    },
+    "features/inventory/assets/blender/genie_lamp.png": {
+      "bytes": 37042,
+      "sha256": "a914494ad74e46017e9e5717b5f17c395782ff34817e9883b96152b90123b3fd"
+    },
     "features/inventory/assets/blender/gold_coin.png": {
       "bytes": 42597,
       "sha256": "78abc1b615256433697c48c3e9ed8fe9ee13297d07edc19585c2e439bd38afe5"
     },
+    "features/inventory/assets/blender/gold_ore.png": {
+      "bytes": 73318,
+      "sha256": "68dcf086c63c22e7a0ec030f13c03e636a47f9002c872ca5710adb4f2afeffec"
+    },
     "features/inventory/assets/blender/iron.png": {
       "bytes": 38974,
       "sha256": "32d47f10de7bc559574cecc0921c087177428903bc08023fe20066f0dd11221a"
+    },
+    "features/inventory/assets/blender/kerosene_can.png": {
+      "bytes": 195970,
+      "sha256": "febc617fb7d2b43119e8529069499cf4b54ab6c4facc4dda4263164613e55e34"
+    },
+    "features/inventory/assets/blender/krystal.png": {
+      "bytes": 90090,
+      "sha256": "86c49810b8fb12d1d8095e51b578dff64a0927d148f2fa95579193f77cabb147"
+    },
+    "features/inventory/assets/blender/lava_relic_sword.png": {
+      "bytes": 36190,
+      "sha256": "93b891c661c4070f7dbf0f0e746beeaebe4802d4869d96c06405f35c41e3a152"
     },
     "features/inventory/assets/blender/magic_bean.png": {
       "bytes": 41392,
@@ -397,6 +465,38 @@
       "bytes": 49950,
       "sha256": "ac85fad0e3ec7ed8512fc6b1da0ab582a32e236164b1b2e2d9ce045a8b886538"
     },
+    "features/inventory/assets/blender/moon_rover.png": {
+      "bytes": 181432,
+      "sha256": "5ec6bf0ff615e2cda7b8e5c55e5727b7b6ae577edb9282aa493508baa9cfdd4e"
+    },
+    "features/inventory/assets/blender/mothball.png": {
+      "bytes": 72355,
+      "sha256": "7bdf012a85fb353b834c6ec00f7db4320835950c50ca0b677e222509591d4fd5"
+    },
+    "features/inventory/assets/blender/oil_ore.png": {
+      "bytes": 163396,
+      "sha256": "4c3731b3b764c3b40970da1eb6725d2735354d678d58aad720eaf1799ba64f54"
+    },
+    "features/inventory/assets/blender/raw_diamond.png": {
+      "bytes": 51563,
+      "sha256": "0fe38f4b8586e913f0de06cc9bdcb7a2aa5c94696635bb5d70dd01e05f740262"
+    },
+    "features/inventory/assets/blender/raw_goldOre.png": {
+      "bytes": 54345,
+      "sha256": "0b0e2fea826b296317bd89118375f576a01fde80ea7568a60da08cda99344f03"
+    },
+    "features/inventory/assets/blender/raw_krystal.png": {
+      "bytes": 52998,
+      "sha256": "1cfedfc72b724f6b14e98c1093496d1cf59bc629b588e8e206a39bcbe71b9222"
+    },
+    "features/inventory/assets/blender/raw_mothball.png": {
+      "bytes": 51635,
+      "sha256": "b236ae20991013c6689b604c1c7bd9d80628c3c8945f1154db4201fa04b6a6b8"
+    },
+    "features/inventory/assets/blender/raw_oil.png": {
+      "bytes": 51427,
+      "sha256": "f611423cf657c0d4304b15e829ea5dbdaa2bd03d507f5cc234b076026cd43373"
+    },
     "features/inventory/assets/blender/rubber.png": {
       "bytes": 47647,
       "sha256": "59a965428db0452a29ad8a133e9f787a34e77ac4a7cb47473ce88dd4a22e5eb2"
@@ -408,6 +508,14 @@
     "features/inventory/assets/blender/silicon.png": {
       "bytes": 38236,
       "sha256": "3619b6dcb61b80d29e1f4ba124b64786b0d71ef7c7d3182722f0fef9f05c7fe3"
+    },
+    "features/inventory/assets/blender/sukas.png": {
+      "bytes": 57171,
+      "sha256": "ccd19d6a53e721e7f15321649ce37b26dc32b4b273079f52f51f838a75885298"
+    },
+    "features/inventory/assets/blender/time_relic_sword.png": {
+      "bytes": 36991,
+      "sha256": "c97689b116be68c43e3e1167a9155b8bf784ca411ff2a41aef1c228bb72f9db3"
     },
     "features/inventory/assets/blender/uranium.png": {
       "bytes": 46526,
@@ -426,12 +534,12 @@
       "sha256": "5b2898a16341f4896efc8295f79dd431e1791b459914f7782d17ae5485c474cd"
     },
     "features/inventory/assets/crystal_wings.png": {
-      "bytes": 55813,
-      "sha256": "751a200b007995040981f24451406042dabd70367972aea6af085b52c334de12"
+      "bytes": 127863,
+      "sha256": "e382766225f70705e831763ba0d1b90eb8dfbc3a7a72c3a29314570deb2e1392"
     },
     "features/inventory/assets/diving_suit.png": {
-      "bytes": 63998,
-      "sha256": "dddcb8c0b96acfe7022839534e294927669374717e7d50ff6b4d1ad6bf45b46b"
+      "bytes": 83995,
+      "sha256": "eeedeb1e7def9511d9fb8fbc0ef8790b2b5b3b0818270bb2b4ea8a87330a72d6"
     },
     "features/inventory/assets/elixir.svg": {
       "bytes": 600,
@@ -450,12 +558,16 @@
       "sha256": "7c071f8978e1b8bdaddf5b1aa71fa7f973671c980f530c9084d3ada84be9e8df"
     },
     "features/inventory/assets/iron_armor.png": {
-      "bytes": 71630,
-      "sha256": "3d688d90b8172a2ef7c3ff9395b1f070a893b1d689ff27040e0e96d67c0f17b3"
+      "bytes": 87382,
+      "sha256": "8518cf0f731a9d24c2d9770297ec3eac3235a6be87f53d5e5e3f3aa760dee7bf"
     },
     "features/inventory/assets/lava_sword.png": {
       "bytes": 35371,
       "sha256": "9773c624f805d22fbaeae209dcc9483e8d3878496cee6354f315178cc0b73192"
+    },
+    "features/inventory/assets/legendary_armor.png": {
+      "bytes": 89137,
+      "sha256": "1207950ff212bdbac3862602c2c7b3c920e05db93e3eaa80e41cad4033669e01"
     },
     "features/inventory/assets/nakat.png": {
       "bytes": 24401,
@@ -518,12 +630,16 @@
       "sha256": "7120796530044ed3f4ffb927c0c1149b03390033dffc9f365d6221899115ef91"
     },
     "features/inventory/assets/progression/forest_sword.png": {
-      "bytes": 58919,
-      "sha256": "497956d6515c561271f79f6454947d05a9d637ed2c962afa5da362347affe60c"
+      "bytes": 59189,
+      "sha256": "9690a1a861aa2cfe411c3c8494018a4270bb7f4fb3a9b66e2e868f43f94a4e4c"
     },
     "features/inventory/assets/progression/galactic_lava.png": {
       "bytes": 68547,
       "sha256": "13b57eaa5b62f9fad46ba58ae71e43d5157bb866ee0ca11120d59b35be819054"
+    },
+    "features/inventory/assets/progression/iron_pickaxe.png": {
+      "bytes": 55032,
+      "sha256": "86d93ddfc4e33dd9d462eba0c98f8b6071b6936f3376ecab40dd0ceb67169df4"
     },
     "features/inventory/assets/progression/iron_sword.png": {
       "bytes": 40188,
@@ -534,32 +650,36 @@
       "sha256": "2f0d5ea70454b4b2ab5bde4a6c7b8d80b41cf019397b24e81f3c67fa46c71142"
     },
     "features/inventory/assets/progression/samurai_armor.png": {
-      "bytes": 77311,
-      "sha256": "7d52817a47e96aa2ecc81a58702f64e8939af7b5a2216e1ea4abd0bff970020a"
+      "bytes": 93990,
+      "sha256": "552060328d441f78bdb89442e74bf0e0a36743d8986c15f29bd10a86087e9a18"
     },
     "features/inventory/assets/rage_armor.png": {
-      "bytes": 77665,
-      "sha256": "132579c08437da804175099b21b37d12290a6fd9528cc26ce1c01bad9db02576"
+      "bytes": 93511,
+      "sha256": "1caccb6c9064dee0bf5bd70163624a1923139d45fb2fb6e25cbde8067f741ac9"
     },
     "features/inventory/assets/snow_crystal.png": {
       "bytes": 34820,
       "sha256": "7b5145ab9445a945ddb7fd94c5ac85b9b4a495d8edf0c91a4d348b7483fc9573"
+    },
+    "features/inventory/assets/titan_armor.png": {
+      "bytes": 83860,
+      "sha256": "8a2e4b67c26189dd033bf2929113a471d8978c0e7358c42c434afb61db060eee"
     },
     "features/inventory/assets/void_fragment.png": {
       "bytes": 31537,
       "sha256": "84918b9940e54154d1974a1897fafb7505781f5fa3c9f3ccafef25f5f28fa8d6"
     },
     "features/inventory/backpack.css": {
-      "bytes": 6173,
-      "sha256": "e2432cefd2bd3424f46d16a9b6eeee03ee4136d363adf6b9cdabf85eeef5738c"
+      "bytes": 8810,
+      "sha256": "a6d1e9273d45577d10a24ffefa0c1db09ba5a09a0c2dd588d478a6050d7d035d"
     },
     "features/inventory/backpack.js": {
-      "bytes": 12195,
-      "sha256": "f0dff117fb0f0112eb35d29c24a61718277d7c04a3a1e9877e07709d0b6b6e17"
+      "bytes": 12060,
+      "sha256": "facc480bf74c68f455e16795a8faed7d942c4134494bdf1be883ea3812733240"
     },
     "features/inventory/crystal-wings.js": {
-      "bytes": 11851,
-      "sha256": "5b50742712bdb4d44d977e0de881b7a480543340fecc10f685e78cfbd126445a"
+      "bytes": 9172,
+      "sha256": "8fb449d20e1553ab1cd787e89128ea291bc227be1a047861d43f32b2bae37a60"
     },
     "features/inventory/data/solar-flashlight.js": {
       "bytes": 122167,
@@ -570,12 +690,12 @@
       "sha256": "68f6b4e7678547e4c71ff7a11c517a52548eee4c0c3a60d2a55654e46d0aa85b"
     },
     "features/inventory/food-pickups.js": {
-      "bytes": 3481,
-      "sha256": "8e6579fefe14d8ccdff2ad4fdf789523f9816654229361a3cc56325b9cb65ee9"
+      "bytes": 3387,
+      "sha256": "a507138acf91c07c58a0a8a1c5c5165a9c0b921accf92d041586bc0cd3fffa43"
     },
     "features/inventory/gift-code.js": {
-      "bytes": 5139,
-      "sha256": "8862ccc465c0466412ca6e28afdcee768df01477ce6549fdedb532145cbf2115"
+      "bytes": 5362,
+      "sha256": "cd9acdd17f709b08969df8f15579f9382bd442931422f872c968788c19c4bc4d"
     },
     "features/inventory/inventory-art.css": {
       "bytes": 2152,
@@ -586,44 +706,44 @@
       "sha256": "e79f076dcfeb3c64dbebc7a8d518fb95a4b0b9023ca5234ef8df70b7b543292d"
     },
     "features/inventory/inventory-workspace.js": {
-      "bytes": 7311,
-      "sha256": "b13c4e09e1f14283cc6ad0a7d77bc03adc1eec694c97f3299100ccf4e83a138e"
+      "bytes": 14352,
+      "sha256": "ea94151de4c3691eea19eb486f384ea529c7da13a8feb5b8ac1538e28f7a526a"
     },
     "features/inventory/progression-assets.js": {
       "bytes": 1490,
       "sha256": "1e6684d460f14c323702b1c86e0edde188116c3df2b71a0f83838b08ddf5ad35"
     },
     "features/inventory/snow-crystals.js": {
-      "bytes": 2752,
-      "sha256": "b627e690333a7591b643a0cf87bd264f7a0d4655d9ed3fca40cd670a54e434da"
+      "bytes": 2666,
+      "sha256": "95d4dd8fd91c174e5c451af372d23fe5191db8457778619ba2e5e439cce03a32"
     },
     "features/inventory/solar-flashlight.js": {
-      "bytes": 7379,
-      "sha256": "4ac5bdc320133dd6aa4cfcd5a4aad9b7cb5cc2c2e89b731f75dcaf8462592004"
+      "bytes": 7402,
+      "sha256": "ff04f5833833e8edb6f6996a42f91c9c867293a4cd8295cfbaff4fde2d1f6759"
     },
     "features/inventory/temple-supplies.js": {
-      "bytes": 9468,
-      "sha256": "4f56f98576b9fc705749ca0da149723e84fca261a6842a67e8b3e7b786117abf"
+      "bytes": 9251,
+      "sha256": "0aa002ec9dc001df804f08bcfcb3d095932f8e46caaa6f49ec45b51da054bbb9"
     },
     "features/inventory/tree-wood.js": {
-      "bytes": 3895,
-      "sha256": "8f6a53ccf3c38f80e7652da2c78fbd51421e0a165e963085089aff5b2599bfaf"
+      "bytes": 3458,
+      "sha256": "04f5089c0df062c512cc5340c7b9d988d305fd5f076d71239a66cd4e35a13a6f"
     },
     "features/lake/data/lake-monsters.js": {
       "bytes": 639021,
       "sha256": "75df5ebaec9601bf6c5c6f2e38e6b6f8e0d34086e799c06c35ca2fb3ed166722"
     },
     "features/lake/lake-monsters.js": {
-      "bytes": 15283,
-      "sha256": "98bfb5b0014c7b64e671ef629a8a5a6c886f83d868f75dc629b3d9bbffd58cba"
+      "bytes": 15532,
+      "sha256": "4d48147ba233176f9741a522a9a7d2b2e2017856b15e1a939685ecd1eaf6521e"
     },
     "features/library/field-guide.js": {
-      "bytes": 36553,
-      "sha256": "579d195fd775c80bc756d6f128788f11eb3b4e12fe940de558dc0c8e5f0df151"
+      "bytes": 43170,
+      "sha256": "ede94a88227e8de2a03e2d671dc7f33c62f692ec7f41d0676edcd4004a09623e"
     },
     "features/library/library-previews.js": {
-      "bytes": 9001,
-      "sha256": "2b1649a9fb0942e76800ed8fa46f4bb8be4fa81be5fa0a6eeb72c3632536d430"
+      "bytes": 9438,
+      "sha256": "419abbe5f87978f115c839428af1f8da539daff5512776ac6d34b43085eb23a2"
     },
     "features/lobby/assets/app/favicon.ico": {
       "bytes": 145052,
@@ -657,6 +777,10 @@
       "bytes": 931339,
       "sha256": "16c86e9ba9e90f72b559e01e926ba7a82087a6ed4e0e2ce88a2db1d20241b496"
     },
+    "features/lobby/assets/lunar-express.webp": {
+      "bytes": 207486,
+      "sha256": "938dd7680cd44e21dd028da70e5da645d8fc2fd43712e323f275e99621b3e00d"
+    },
     "features/lobby/assets/tsuventure-lobby.webm": {
       "bytes": 1939811,
       "sha256": "c2351ca4efc7eb190a9fbde9108c5c67b814e97b56c8dcbb51c32235cb15f37b"
@@ -685,29 +809,33 @@
       "bytes": 204,
       "sha256": "ab066be099560dcd58aa778be669819bc27322cf8ac6ef207505d70bac9649bf"
     },
+    "features/lobby/assets/ui/flag-zh-CN.svg": {
+      "bytes": 629,
+      "sha256": "778592624d3600d289d953301f2f31caac8900809efee717a03b2f040fb68bc1"
+    },
     "features/lobby/assets/ui/player-cursor.css": {
-      "bytes": 933,
-      "sha256": "20d6b83ddcf462cc0ee1ba53f7f557af7ba29eacceecfe40c85015810ae9fa84"
+      "bytes": 338,
+      "sha256": "66c372abf5e60906d4c22d0fa580d2a42969153682ac41f6c5b5ad2418a18b8e"
     },
     "features/lobby/assets/ui/tsu-ocean-cursor.png": {
       "bytes": 1772,
       "sha256": "dd99f85d0f1794a459a9505f6c28b2aa8b9531f60002309a04e35cfcefa26bf8"
     },
     "features/lobby/interface-locales.js": {
-      "bytes": 30561,
-      "sha256": "c5d9664ee1fc20a2cbf929ec5c61aa758fe28e3146e5a151e94e0b315600cdd7"
+      "bytes": 45932,
+      "sha256": "bea355def21414b04f160df154205b1b6a860df4f5d42814a8ce5c88a84dce26"
     },
     "features/lobby/lobby-music.js": {
       "bytes": 2006,
       "sha256": "467006a201c4c8c596a0cf6114c4b472911e613b1d4ef9d0ccf17ffa92437686"
     },
     "features/lobby/lobby-settings.js": {
-      "bytes": 16891,
-      "sha256": "0012836847ac41771d6fd12ac6c453ea90d3a8d887e8cf9673c5573b986325ad"
+      "bytes": 17152,
+      "sha256": "993e07fd3c2c22b38e6aceff2ee7cfb174a784d69c2e1c0754a21a60d540aae6"
     },
     "features/lobby/lobby.css": {
-      "bytes": 9767,
-      "sha256": "ad2fcb80b37846127c7457e6301a38a29a7c17944e1b3d19eb3cbcdde46e44c5"
+      "bytes": 11085,
+      "sha256": "10163f1a53d8004b74728ffb9d406a80e5a1ba8b43c1b8bc0863c21b86adb65b"
     },
     "features/mangrove/data/mangrove-assets.js": {
       "bytes": 825617,
@@ -718,20 +846,24 @@
       "sha256": "8cc1222602ff2f2ae5854db02bc6dd29eff4daac7226e76413c7c46b8a7382ef"
     },
     "features/mangrove/mangrove-realm.js": {
-      "bytes": 22148,
-      "sha256": "5b9ec9422e4b26dadb471300c367cb83ee44bb78278f270af640570eacd6719a"
+      "bytes": 22422,
+      "sha256": "0d15d4b2fb49f07f8e714096eb3a965ab2e4ee89b2f53ffcc664d5a671b8bf28"
     },
     "features/mountain/bach-khuyet.css": {
       "bytes": 906,
       "sha256": "ae4ee76114a8fbd96387a609e1490a60ae28a8156600c7434a88233e25946f01"
     },
     "features/mountain/bach-khuyet.js": {
-      "bytes": 16844,
-      "sha256": "6185b8878fca08f60bcae54810b23b0b179bb054ab2842c3700ef823eef2242d"
+      "bytes": 15928,
+      "sha256": "214d6b874c8f5a9c741078958efef8a99ce4b1f2373f9b541e4f99b267e83094"
     },
     "features/mountain/data/bach-khuyet.js": {
-      "bytes": 1367903,
-      "sha256": "ed2e81097b2738a605e06f24bea56f442dd4fcbad419c266b5e94e4f6842018f"
+      "bytes": 1364786,
+      "sha256": "01baff17870c4d25f18a03712929709ef2b0ff94bd6d301898e41d6b924ccd78"
+    },
+    "features/railway/coastal-railway.js": {
+      "bytes": 11562,
+      "sha256": "57ef39f94f1689b9a576f968c9501f85dc408b09b5f3c793c1a18febbe5a1fe5"
     },
     "features/railway/data/grand-terminal.js": {
       "bytes": 5583914,
@@ -741,41 +873,53 @@
       "bytes": 140119,
       "sha256": "008c81d3675800a49c87ab5ed5b172468f7de311e81923fc701229e79df90704"
     },
+    "features/railway/data/railway-plan.json.gz": {
+      "bytes": 9033147,
+      "sha256": "46b4c923e38cc524519f0b1b9cabe0e1486c1cdb24c6773d471da9dcb0c20369"
+    },
+    "features/railway/data/route-cache.js": {
+      "bytes": 101393,
+      "sha256": "59478a2e17744ff2b054218458575694d00ff3860f10ae8ed98d47d1924a8f51"
+    },
+    "features/railway/data/route-cache.meta.json": {
+      "bytes": 173,
+      "sha256": "1447d6966cf3b293b8029e5ce350f423ef8693b8ac496ebe272816961f89c479"
+    },
     "features/railway/data/terminal-life.js": {
       "bytes": 2691898,
       "sha256": "27f89fd675076aa62a8527c85694b92b78f43d25a4fd61846e406075f13c1e88"
     },
     "features/railway/grand-terminal.js": {
-      "bytes": 16392,
-      "sha256": "32cbc328cd66f75b7ac7f29764c46506c9184aacf58ca331b3bfa2277b578797"
+      "bytes": 16508,
+      "sha256": "70c7bcf5969d5d237a93087e2409e322a49c45487b74816dc57f8f635281a03c"
     },
     "features/railway/highland-railway.js": {
-      "bytes": 6994,
-      "sha256": "7dffe285368d0f791a2df6cac30faca1683ce17ebe98b38984533b9063366771"
+      "bytes": 7563,
+      "sha256": "b6aeb6c486fbe37277c57fb17fc806511859252d69693ac2bbccdba6f076ba5c"
     },
     "features/railway/moon-railway.js": {
-      "bytes": 82638,
-      "sha256": "131653b17c3d12a4d2837e0ccdf182431c7c47ba2c2f94ef228e15521081219c"
+      "bytes": 90570,
+      "sha256": "561902e2b708637ed6ac1dd000d3e3da11e156d5c9bad73192aedf8b7da9a92c"
     },
     "features/railway/railway-clearance.js": {
-      "bytes": 35786,
-      "sha256": "506591d0ab81e496e4660757b43504eb2217b171fa7f24ae8417cabf8f8c5779"
+      "bytes": 39301,
+      "sha256": "de9dde3ae75f972397f1667e3b0dbfdea2c364917b26cc409055581fcd63370f"
     },
     "features/railway/railway.css": {
       "bytes": 4739,
       "sha256": "1190f1a80edb1ca6ded34b7311b1fb6bbde5976641c724d1ea23bb11542e23df"
     },
     "features/railway/reserve-dispatch.js": {
-      "bytes": 24194,
-      "sha256": "4edd129417154d8de1d320c3e92feac113f5fc0382bd1bdb94d41c1efabd0216"
+      "bytes": 24557,
+      "sha256": "736a8d238a31b2f2bd7d1db3b91e20b8e566ec9808f6fef85d2a73f7296fb420"
     },
     "features/railway/station-grounding.js": {
-      "bytes": 17962,
-      "sha256": "e2ed0535c706c0fafa7ef47fe45da2182155e373a71b3ac3a791afef8c9f206b"
+      "bytes": 24637,
+      "sha256": "d841790f1cff13831572f148c1ee926a3d215fe35c1cc6e2f28b32f2605f01b2"
     },
     "features/railway/station-mobility.js": {
-      "bytes": 24733,
-      "sha256": "b09d40cd4f146ad088d59e2380aeefd21cf428cce3ec27a6c7c370d43da6feef"
+      "bytes": 32101,
+      "sha256": "8d4592be9ffd6c9f664c939492bf23c03c2beb6d038b89a885c95a49d1f0262c"
     },
     "features/railway/terminal-life.js": {
       "bytes": 13781,
@@ -798,48 +942,56 @@
       "sha256": "002afe28b8d62d0722c0164266f7e16d474e5c8c11e1cc8f9760ecb7984803b4"
     },
     "features/river/thermal-river.js": {
-      "bytes": 31546,
-      "sha256": "339d7cc6f19504cb5d328ce6859b4268464019300d37387ed5ea15a99b41ed89"
+      "bytes": 34115,
+      "sha256": "4c0075fe34b826edd2eadd331f900005c7771967973713b71efc5dd54a89d43d"
     },
     "features/survival/player-life.js": {
-      "bytes": 6286,
-      "sha256": "02a1936f4ae0ceb5181df27913d860c237ac25b84fe710e56e46bd4971cdd91e"
+      "bytes": 6529,
+      "sha256": "6c7d1414bd1f9a9af1f40cbafd540adec5de202fdd8c3b49396acbe7214a94e5"
     },
     "features/survival/player-survival.js": {
-      "bytes": 6535,
-      "sha256": "26996819c7b69dda4f1647bd8194be953c43233c5602a1009da0e1308d863aac"
+      "bytes": 6763,
+      "sha256": "123477f1fe1da171ec194cbf0be60a5959177f8ab8237063b35fec148765ff37"
+    },
+    "features/technology/data/lunar-industry.js": {
+      "bytes": 1718907,
+      "sha256": "becd4cc49ac40dcbb790fbf3b1d5763003ddeec3113887372720c5995185d5c4"
     },
     "features/technology/data/ruined-rocket.js": {
       "bytes": 1655194,
       "sha256": "c602281c5779542856171c5d7b59e0535313bb1bee2104b2b2b74d306bd51717"
     },
     "features/technology/gear-service.js": {
-      "bytes": 12840,
-      "sha256": "b7a155d50822c317dd0b6af45918d0cff0c5fbcfbe14e16fd04a3dd0c64227cf"
+      "bytes": 19242,
+      "sha256": "7f06b373a2e739e17dcd1d1905bfc5c9f2d1b347fd92bcfeaac63cadd2bdaba9"
+    },
+    "features/technology/lunar-industry.js": {
+      "bytes": 28871,
+      "sha256": "c3448ebc4dae61262b1677a1617f27cc77b389c38b31702f58427d845ccc83da"
     },
     "features/technology/river-boat.js": {
-      "bytes": 12613,
-      "sha256": "b7d3b216a469cf73d9513fe57e2d3f6e1a1fa5ea7834c038f3c2d47d12b60a39"
+      "bytes": 12721,
+      "sha256": "941405d67539b33a28099c7264fa97be3cfc4648cc78de5e7081725658336fdd"
     },
     "features/technology/technology-base.js": {
-      "bytes": 13114,
-      "sha256": "c4bc3308b10a2a8d38be476db155d60f659f82969743f5a12b2bcccd535dc5d6"
+      "bytes": 10712,
+      "sha256": "8f18e8cb1228cefa9e31de863edf04faa3fea1b832f5b5201dff2a5fa318df20"
     },
     "features/technology/workshop-update.js": {
-      "bytes": 10212,
-      "sha256": "0cc8a1a120f2b6ec95282cc0eeb60e23c513be49cf23fcbe3e8dad49dd82bda2"
+      "bytes": 10229,
+      "sha256": "4c35b46e995643a384403af6741a9028fe74bf237f57f7cb239b5821de862efa"
     },
     "features/technology/workshop.css": {
-      "bytes": 3303,
-      "sha256": "636955e5097f86e004b10b5f200ff21864bba949f158e0153516e06d0e5c6d8d"
+      "bytes": 7991,
+      "sha256": "4fbc9d9f5e58898be2921b043be63b0e8451b525e883c3ade75914f05c4030ec"
     },
     "features/void/apartment-doors.js": {
       "bytes": 4646,
       "sha256": "b392a522ec57641829fef80f1559476672cedb889905d9f66a372c2f09b2f620"
     },
     "features/void/cave-treasury.js": {
-      "bytes": 4676,
-      "sha256": "a1a51479aaee7a2e124d6a325c61a74427e40a0344a3e34049e9af3870959150"
+      "bytes": 4556,
+      "sha256": "6e61e22410591dcd1087ec0f352a47b49b18aa446787863f8e122765f8196716"
     },
     "features/void/data/void-assets.js": {
       "bytes": 677407,
@@ -854,8 +1006,8 @@
       "sha256": "06b1f9cdc40f24d265a45b48246ddd7871b06fb30315c962b3b4dabe207b8d36"
     },
     "features/void/void-district.js": {
-      "bytes": 22049,
-      "sha256": "97c1b38f91e074a8df52d8715a69c2c2a1427eeb21add80cfdf5012fd2d01e95"
+      "bytes": 22237,
+      "sha256": "8566798640c74a6ef6ab7788f12007424fe690ad77a4bc529131027ff202ba6e"
     },
     "features/void/void-update.css": {
       "bytes": 3519,
@@ -866,8 +1018,8 @@
       "sha256": "0be31a441517629e4fb0de7137e3c2fd27c9728ecc5734472ae176accf70cf20"
     },
     "features/void/world-weather.js": {
-      "bytes": 11665,
-      "sha256": "6ec8983fb305cda4f27fd59728f76bf7ab15d1d1ffd294d18d9c59d03be586b5"
+      "bytes": 15819,
+      "sha256": "36ccbb7f83d9341016e44ddb6462d0051329158210698f1750fc0849e872bf8b"
     },
     "features/volcano/data/volcanic-assets.js": {
       "bytes": 237836,
@@ -878,40 +1030,44 @@
       "sha256": "5630c52b4f139df0a1927781bb06b5f120c7404bfdeb248bdc79550036d8d8e2"
     },
     "features/volcano/volcanic-valley.js": {
-      "bytes": 26045,
-      "sha256": "862c2b4e6eaf4772139453fe0a571ad7fbb0bc04cda10b63a3b7fb48bc50412a"
+      "bytes": 26236,
+      "sha256": "db637b2b7695d7232e6e43d10b6e32c1c9026cf17d5c3e2d69f7a48707f558e9"
     },
     "features/world/antarctic-realm.js": {
       "bytes": 9911,
       "sha256": "d4cbc4960432b3c1dd3b3254e754f643bea281941b0d21172b33f7bd7422b202"
     },
     "features/world/aquatic-ecology.js": {
-      "bytes": 7005,
-      "sha256": "a03e24a8fd2b0808b1d63dc159c3f06e94ab98f0116ff6ed73d2748a3c3b8614"
+      "bytes": 7368,
+      "sha256": "455d22f6b9db5d77c59eb238cf67e61cf1845814dd9f26711a9ba46e9caa6fd4"
     },
     "features/world/candy-fortress.js": {
       "bytes": 3975,
       "sha256": "e4e23ea11cd82e0056fd3ba7b82e4c546e6e6b99f2a4a751a6690f8725751d08"
     },
     "features/world/candy-kingdom.js": {
-      "bytes": 17403,
-      "sha256": "8ccac2a6bc167ab4e81d7828e98f959ff217ee0bac494606d34cb14368454e01"
+      "bytes": 17521,
+      "sha256": "8d1958b563d91c0642077d0d39cbe95dc1fd174698f3501be0fcaced77f3e264"
     },
     "features/world/candy-provisions.js": {
-      "bytes": 4531,
-      "sha256": "da93efbbad030b84587ebb776fd2d70d7dc79ee4be49e5539049d93d667ff532"
+      "bytes": 4453,
+      "sha256": "8e79573870eca24cc61b4522e250096069af33c2969d36fa234725681205ace6"
     },
     "features/world/construction-zones.js": {
-      "bytes": 3297,
-      "sha256": "a2cca7207575759f5e4800c55b1f4f9bb8a7a84e46fe009630d473c6299e1058"
+      "bytes": 3317,
+      "sha256": "0b7a30890d1e50382848f81e3d8bc321b4dbf52792fb79e0455b71dd7ccd928a"
     },
     "features/world/data/expanded-realm.js": {
       "bytes": 987959,
       "sha256": "271138ccdf94a1c645bbd6e83da59001f94ab31c6c825b1062a87fb085076ba4"
     },
     "features/world/data/highland-walking-routes.js": {
-      "bytes": 2699251,
-      "sha256": "c2b799922ba64774207835c56625bb7181b2065793af4acb2842ad10d46009da"
+      "bytes": 2738332,
+      "sha256": "37d3ffe6ad6831df5408be358f115ac8dcad3ad3921ad45422f699a5be2cb3d4"
+    },
+    "features/world/data/ice-palace.js": {
+      "bytes": 1761406,
+      "sha256": "5ca61e691b80562638de75c8c6e52a4aafdb81df30eaa9839cd02e5ccaa4ae82"
     },
     "features/world/data/lunar-village-assets.js": {
       "bytes": 480769,
@@ -920,6 +1076,10 @@
     "features/world/data/vip-mines.js": {
       "bytes": 3947278,
       "sha256": "4a52a74e9978fa2ae3958c78c72d134bc6486eb2f19ec1ab128299e02662c407"
+    },
+    "features/world/data/void-caravan.js": {
+      "bytes": 631540,
+      "sha256": "840177975b1e184b369a8678ff87afb909f5da5e2319a914f901dd0274cdfb32"
     },
     "features/world/expanded-realm.js": {
       "bytes": 9725,
@@ -930,104 +1090,116 @@
       "sha256": "dc848ee71bfeb9b8d23b8999f81e245d77fed02ed65e8e005da147874da3b636"
     },
     "features/world/exploration-update.js": {
-      "bytes": 25036,
-      "sha256": "897dce7a16123dbe64998675045410391a37c8e8e46192f338c944918b70fc7f"
+      "bytes": 24628,
+      "sha256": "10c11f53c548193c4bf96948ee82df4c89a66132b213f799d770c5c95b1d304f"
     },
     "features/world/graphics-quality.js": {
       "bytes": 11226,
       "sha256": "fd33d98976f71ad30d821fbd4ba7627ce7b8ed6883f3ceea881ddd5fb5fbda62"
     },
     "features/world/highland-trails.js": {
-      "bytes": 26210,
-      "sha256": "2d23af099b932b45c177c0f734e3892a12e4488229870d469d7dbdfafe472b69"
+      "bytes": 28618,
+      "sha256": "47cd7c7c3da68aa514f5cef029916161803c7e3ce87ef17a2fbd5d6647c70a77"
+    },
+    "features/world/ice-palace.js": {
+      "bytes": 10144,
+      "sha256": "d979b5ef3215af0c35e7cd188bab2fe6397638ec245373f71ce40ee8c62f5cf3"
     },
     "features/world/living-world.js": {
-      "bytes": 16903,
-      "sha256": "08d49545a786fcde17d8d53936e161c9d910684e7b27f1ef4d6c39e60f51a9e6"
+      "bytes": 17549,
+      "sha256": "b1a8bc67387333dddbd7202d638fabe2f4d73bf4ea1734bacb2322cdc2f9523b"
     },
     "features/world/lunar-biome.js": {
-      "bytes": 5661,
-      "sha256": "94d6aebce9e271e6cefee2a7f8b46038f6c54c9b8ddce3eea4b4782bb1dba5cb"
+      "bytes": 5717,
+      "sha256": "7b8c442a24d61030c38e13ab57c8924316f5a46be35a07d2b663bf700943db9e"
     },
     "features/world/lunar-surface-finish.js": {
-      "bytes": 14160,
-      "sha256": "1f55d2cdde21ba2f043a3b8bd9d5c33f9a0558ed623f838ac6771adde5be7eea"
+      "bytes": 14782,
+      "sha256": "1577be216f062d84497b496141b884106d99e5b21601519b62b247613071c63a"
     },
     "features/world/lunar-village-art.js": {
-      "bytes": 6207,
-      "sha256": "034fceba87f787a5ea9f30f50e9c3451a36df3614a0ecf5b91a68a402ba5e30c"
+      "bytes": 7015,
+      "sha256": "01b9885edd746855c2deb255822be5adeafe31fb05e96828f913d3c083e67496"
     },
     "features/world/map-visual-repair.js": {
       "bytes": 4917,
       "sha256": "7156661a15586a1f5abd56c5e97f4d258bbf0d2b19d3e79d0e549bf1f39b4ac7"
     },
     "features/world/monster-camps.js": {
-      "bytes": 23232,
-      "sha256": "192326d15b1d6d942ef70aa882199b7e897503cc8ad3b4fecb26e0f2db63d469"
+      "bytes": 21678,
+      "sha256": "b4b69f89038ae9ed779e6f0fdf095278de49c9f7efc9fd3e6e11793d5191ea53"
     },
     "features/world/monster-skills.js": {
-      "bytes": 13608,
-      "sha256": "667c2c10c519dc969b7c8604d69c8d8a3a4fa53149bae1e5e7e76aeb90a44570"
+      "bytes": 13737,
+      "sha256": "479b17c13ccd8e68eed6cafed2b8c589189dc99217bc7128a1532c87e90f10eb"
     },
     "features/world/moon-underlayer.js": {
       "bytes": 1340,
       "sha256": "699d04a88248cbb8829fb0fa9a0895b01b8c21556d6103d9fb0640fcb7821843"
     },
     "features/world/polar-ecology.js": {
-      "bytes": 4308,
-      "sha256": "9f07ea725c857c0c65b4b52b325a5e584a3984f95613364d9ac1b79862aeeafc"
+      "bytes": 5165,
+      "sha256": "0c125d4e3ab5000f134ce86670520ed6c6466f7cd4605500ed669ecdef9bf9b9"
     },
     "features/world/realm-scenery.js": {
       "bytes": 7843,
       "sha256": "82a206fcdc6492d05e1d7480784bf8d88ff3e21a54604e433970d37db70c0e73"
     },
     "features/world/realm-transit-update.js": {
-      "bytes": 27410,
-      "sha256": "b30bc4e4af828e8bbe856fed0d81527e94b3b4c364134cb83b33219ea69d9da0"
+      "bytes": 37553,
+      "sha256": "71acfb24459dd62bfebc98ee0cb3d31fd661d3bbbc7b773b072f37119694ac83"
     },
     "features/world/removed-castle.js": {
       "bytes": 393,
       "sha256": "eb6a95436d821a2c33a20902ef610940ee3f006987a42649742ef39e9a2ff4bb"
     },
     "features/world/santa-gifts.js": {
-      "bytes": 10188,
-      "sha256": "1615e5217dcff83c6ac03722a74b8c1735739d9b2378df95885ed116d777b703"
+      "bytes": 10330,
+      "sha256": "52fd92783749f26bca978fda5944c744c5ac2ff399eb47052f13001c5d9e01a8"
     },
     "features/world/snow-queen.js": {
-      "bytes": 7265,
-      "sha256": "ab571f1849e93f7ba0dd484166b445a2362071d1c3c41c7ebb3f30ea6374dd3d"
+      "bytes": 7429,
+      "sha256": "b7a75819bb49750f876ae54e051f1487e927ccd32981bbd0edef895c7878576a"
     },
     "features/world/southern-expansion.js": {
-      "bytes": 11633,
-      "sha256": "85d0f35a9bf76b821e51327829e3a2c00c169aba398cfe03ceba7f1de0a32d0b"
+      "bytes": 12030,
+      "sha256": "3592be236f352f2cd3f8435ae243f515c80d80892fc01cdbb36acadd1d2fe560"
     },
     "features/world/surface-sync.js": {
       "bytes": 6513,
       "sha256": "792e6a00b044bc3052f56e32a859e9e09c289b3abaa48b932cf6d849c1f107d6"
     },
     "features/world/terrain-continuity.js": {
-      "bytes": 7675,
-      "sha256": "922c6b76879f10ec01492cb1617ac93ca3e9ae9009eac7fd3e58bc94a3078efa"
+      "bytes": 7700,
+      "sha256": "7af64991f2924309aef1db9bb1e24e1ba69ca79aa9deee31c00aefacf394f542"
     },
     "features/world/terrain-traversal.js": {
       "bytes": 3541,
       "sha256": "fc8d4eb274e595c44a5ae139dabfd5beb3469085ff23934e60856e2d1120ce39"
     },
     "features/world/treasure-supplies.js": {
-      "bytes": 10720,
-      "sha256": "986c21b0bca66d37a8b966360d7a6d86ff29b2d7fd77ff68475506d031306abb"
+      "bytes": 10267,
+      "sha256": "72801985c02439ef408a9e920ec75d4de4ef4ada6fcff78105bffea3d89b17e7"
+    },
+    "features/world/void-merchant.js": {
+      "bytes": 21763,
+      "sha256": "26d712ca8e74aa2bece8e460c23a37ceae1c3d7ab87b59eb23334c9bc9597c9c"
     },
     "features/world/western-highlands.js": {
       "bytes": 17545,
       "sha256": "2a1e220d9794b753fd3b3e896e74a2ab3f36269d2cb0a460eaf540132749c045"
+    },
+    "features/world/white-sea.js": {
+      "bytes": 11433,
+      "sha256": "5d882178fad6cc51181ec1f9e5000b1155a11a984bf168fb7df99165ed80c512"
     },
     "features/world/world-residents.js": {
       "bytes": 12230,
       "sha256": "bf1d1a34c924ee7b325f52846927cf6c0d479530f3792e203690ed974b3bc06c"
     },
     "index.html": {
-      "bytes": 52237,
-      "sha256": "1c142c73953f1c7dc34404285c077c18180a859cccb68a13e437599f6e811610"
+      "bytes": 53258,
+      "sha256": "92cbcc621e9a8ab840f3f97a4705ff6c73b72bb3276620ab8b432497df657ad3"
     },
     "manifest.webmanifest": {
       "bytes": 571,

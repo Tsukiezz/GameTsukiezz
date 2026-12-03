@@ -7,6 +7,6 @@ async function installSnowCrystals(){
     function save(){try{localStorage.setItem(key,JSON.stringify({count,collected}));}catch{}}
     function render(){row.querySelector('strong').textContent='Số lượng: '+count;for(const n of nodes){n.item.collected=collected[n.item.id]>Date.now();n.model.visible=!n.item.collected;}}
     function add(n){if(!Number.isSafeInteger(n)||n<=0)return false;count=Math.min(99999,count+n);save();render();return true;}
-    function interact(item){if(item?.type!=='snow_crystal')return false;if(!gameState.isPlaying||gameState.inDialogue||document.querySelector('.modal-overlay.active')||item.collected||playerGroup.position.distanceTo(item.pos)>4.8)return true;collected[item.id]=Date.now()+cooldown;add(2);showNotification('Đã nhận 2 pha lê tuyết · I xem nguyên liệu.');return true;}
+    function interact(item){if(item?.type!=='snow_crystal')return false;if(!gameState.isPlaying||gameState.inDialogue||document.querySelector('.modal-overlay.active')||item.collected||playerGroup.position.distanceTo(item.pos)>4.8)return true;collected[item.id]=Date.now()+cooldown;add(2);return true;}
     let clock=0;function update(dt){clock+=dt;if(clock>1){clock=0;render();}}window.snowCrystals={group,nodes,row,add,interact,update,get count(){return count;}};render();
 }

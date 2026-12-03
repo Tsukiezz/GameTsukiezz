@@ -35,32 +35,49 @@ for(const [material,b] of stationBuffers){if(window.gameBoot.shouldYield())await
     // Query rendered triangles, not the analytic terrain approximation: the
     // coarse lunar skin and cut-out river meshes have different heights at seams.
     window.gameBoot.taskProgress(18,171);
-const terrainMeshes=[window.moonveilPalace?.terrain,window.worldExpansion?.terrain,window.candyRealm?.terrain,ground,window.terrainContinuity?.terrain,window.technologyBase?.terrain,window.desertRealm?.terrain,window.riverRealm?.terrain,window.bachKhuyet?.terrain,window.volcanicValley?.terrain,window.mangroveRealm?.terrain,window.ancientGrove?.group.getObjectByName('GroveForestFloor')].filter(Boolean);
+const terrainMeshes=[window.moonveilPalace?.terrain,window.worldExpansion?.terrain,window.whiteSea?.terrain,window.candyRealm?.terrain,ground,window.terrainContinuity?.terrain,window.technologyBase?.terrain,window.desertRealm?.terrain,window.riverRealm?.terrain,window.bachKhuyet?.terrain,window.volcanicValley?.terrain,window.mangroveRealm?.terrain,window.ancientGrove?.group.getObjectByName('GroveForestFloor')].filter(Boolean);
     window.gameBoot.taskProgress(19,171);
 terrainMeshes.forEach(m=>m.updateWorldMatrix(true,false));
     window.gameBoot.taskProgress(20,171);
 const terrainCells=new Map(),heightCache=new Map(),footprintCache=new Map(),cellSize=32;
     // Index actual projected triangles once, so thousands of height queries
     // do not raycast the whole map during loading or while the player moves.
-    async function rebuildTerrainIndex(){terrainCells.clear();heightCache.clear();footprintCache.clear();
-    for(const mesh of terrainMeshes){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const g=mesh.geometry,position=g.attributes.position,index=g.index;
-        for(let i=0;i<(index?.count??position.count);i+=3){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const v=[];for(let k=0;k<3;k++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();v.push(new THREE.Vector3().fromBufferAttribute(position,index?index.getX(i+k):i+k).applyMatrix4(mesh.matrixWorld));}
-            const [a,b,c]=v,den=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);if(Math.abs(den)<1e-8)continue;const triangle={a,b,c,den};
-            for(let x=Math.floor(Math.min(a.x,b.x,c.x)/cellSize);x<=Math.floor(Math.max(a.x,b.x,c.x)/cellSize);x++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let z=Math.floor(Math.min(a.z,b.z,c.z)/cellSize);z<=Math.floor(Math.max(a.z,b.z,c.z)/cellSize);z++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const key=x+','+z;if(!terrainCells.has(key))terrainCells.set(key,[]);terrainCells.get(key).push(triangle);}}
+    async function rebuildTerrainIndex(){
+        terrainCells.clear();heightCache.clear();footprintCache.clear();
+        for(const mesh of terrainMeshes){
+            const g=mesh.geometry,position=g.attributes.position,index=g.index,vertices=new Array(position.count);
+            for(let i=0;i<vertices.length;i++){
+                if((i&1023)===0&&gameBoot.shouldYield())await gameBoot.yield();
+                vertices[i]=new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+            }
+            for(let i=0;i<(index?.count??position.count);i+=3){
+                if(i%1536===0&&gameBoot.shouldYield())await gameBoot.yield();
+                const a=vertices[index?index.getX(i):i],b=vertices[index?index.getX(i+1):i+1],c=vertices[index?index.getX(i+2):i+2];
+                const den=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);
+                if(Math.abs(den)<1e-8)continue;
+                const minX=Math.min(a.x,b.x,c.x),maxX=Math.max(a.x,b.x,c.x),
+                      minZ=Math.min(a.z,b.z,c.z),maxZ=Math.max(a.z,b.z,c.z);
+                const triangle={a,b,c,den,minX,maxX,minZ,maxZ};
+                for(let x=Math.floor(minX/cellSize);x<=Math.floor(maxX/cellSize);x++)
+                    for(let z=Math.floor(minZ/cellSize);z<=Math.floor(maxZ/cellSize);z++){
+                        const key=x+','+z;
+                        if(!terrainCells.has(key))terrainCells.set(key,[]);
+                        terrainCells.get(key).push(triangle);
+                    }
+            }
         }
-    }
     }
     window.gameBoot.taskProgress(21,171);
 await rebuildTerrainIndex();
     window.gameBoot.taskProgress(22,171);
 const nativeStationTerrain=captureStationTerrain(terrainMeshes,terrainCells,realmTerrainHeight);
-    function terrainHeight(x,z){const key=x.toFixed(2)+','+z.toFixed(2);if(heightCache.has(key))return heightCache.get(key);let top=-Infinity;
+    function terrainHeight(x,z){const palace=window.moonveilPalace;if(palace?.replacesTerrain(x,z))return palace.bedHeight(x,z);const key=x.toFixed(2)+','+z.toFixed(2);if(heightCache.has(key))return heightCache.get(key);let top=-Infinity;
         for(const {a,b,c,den} of terrainCells.get(Math.floor(x/cellSize)+','+Math.floor(z/cellSize))||[]){const u=((b.z-c.z)*(x-c.x)+(c.x-b.x)*(z-c.z))/den,v=((c.z-a.z)*(x-c.x)+(a.x-c.x)*(z-c.z))/den,w=1-u-v;if(u>=-1e-6&&v>=-1e-6&&w>=-1e-6)top=Math.max(top,u*a.y+v*b.y+w*c.y);}
         const height=Number.isFinite(top)?top:realmTerrainHeight(x,z);if(heightCache.size>200000)heightCache.clear();heightCache.set(key,height);return height;
     }
     window.gameBoot.taskProgress(23,171);
 terrainHeight.maxOverRect=(x,z,radius=10)=>{const key=x.toFixed(2)+','+z.toFixed(2)+','+radius;if(footprintCache.has(key))return footprintCache.get(key);let top=-Infinity;const seen=new Set();
-        for(let cx=Math.floor((x-radius)/cellSize);cx<=Math.floor((x+radius)/cellSize);cx++)for(let cz=Math.floor((z-radius)/cellSize);cz<=Math.floor((z+radius)/cellSize);cz++)for(const triangle of terrainCells.get(cx+','+cz)||[]){if(seen.has(triangle))continue;seen.add(triangle);let poly=[triangle.a,triangle.b,triangle.c];
+        for(let cx=Math.floor((x-radius)/cellSize);cx<=Math.floor((x+radius)/cellSize);cx++)for(let cz=Math.floor((z-radius)/cellSize);cz<=Math.floor((z+radius)/cellSize);cz++)for(const triangle of terrainCells.get(cx+','+cz)||[]){if(seen.has(triangle)||triangle.maxX<x-radius||triangle.minX>x+radius||triangle.maxZ<z-radius||triangle.minZ>z+radius)continue;seen.add(triangle);let poly=[triangle.a,triangle.b,triangle.c];
             for(const [axis,limit,sign] of [['x',x-radius,1],['x',x+radius,-1],['z',z-radius,1],['z',z+radius,-1]]){const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(a[axis]-limit)*sign,db=(b[axis]-limit)*sign;if(da>=0)out.push(a);if((da>=0)!==(db>=0))out.push(a.clone().lerp(b,da/(da-db)));}poly=out;if(!poly.length)break;}
             for(const p of poly)top=Math.max(top,p.y);
         }
@@ -68,13 +85,36 @@ terrainHeight.maxOverRect=(x,z,radius=10)=>{const key=x.toFixed(2)+','+z.toFixed
     };
     function railWaterAt(x,z){
         let top=playerSurvival.surfaceAt(x,z);const hit=window.worldExpansion?.nearest(x,z),oldHit=window.riverRealm?.nearest(x,z);if(oldHit&&oldHit.distance<=oldHit.width+1)top=Math.max(top??-Infinity,oldHit.y);
-        if(hit&&hit.distance<=hit.width+1&&worldExpansion.height(x,z)<worldExpansion.waterY+.05)top=Math.max(top??-Infinity,worldExpansion.waterY);
+        const bed=hit&&hit.distance<=hit.width+1?worldExpansion.height(x,z):null;
+        if(bed!==null&&bed<worldExpansion.waterY+.05)top=Math.max(top??-Infinity,worldExpansion.waterY);
         return top;
     }
     window.gameBoot.taskProgress(24,171);
 const obstacleSurvey=await surveyRailwayObstacles(scene,terrainMeshes,terrainHeight),planRoute=createRailwayRoutePlanner(terrainHeight,obstacleSurvey);
     window.gameBoot.taskProgress(25,171);
-const network=createRailwayServices(data.network),services=network.services,networkPaths=[],pathMap=new Map(),points=[];
+
+let network,services,networkPaths,points,junctions,groundHeights,waterCrossings,stationPlans,names,clearance,returnPoints,returnService,highlandGradedVertices,stationGrounding,coastal;
+let readyPlan=window.PREPARED_RAILWAY_PLAN;
+if(readyPlan){
+    const prepared=unpackRailwayPlan(readyPlan);
+    ({network,services,networkPaths,points,junctions,groundHeights,waterCrossings,stationPlans,names,clearance,returnPoints,returnService,highlandGradedVertices,stationGrounding,coastal}=prepared);
+    window.grandTerminalPlan=prepared.terminal;
+    window.voidDistrictPlan=prepared.voidDistrict;
+    for(const [i,edits] of prepared.terrain.entries()){
+        const mesh=terrainMeshes[i],position=mesh.geometry.attributes.position;
+        for(let n=0;n<edits.length;n+=4)position.setXYZ(edits[n],edits[n+1],edits[n+2],edits[n+3]);
+        if(edits.length){position.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();}
+    }
+    await rebuildTerrainIndex();
+    gameBoot.state.preparedRailway=true;
+    readyPlan=null;delete window.PREPARED_RAILWAY_PLAN;
+}else{
+    const originalTerrain=terrainMeshes.map(mesh=>mesh.geometry.attributes.position.array.slice());
+network=createRailwayServices(data.network);
+services=network.services;
+networkPaths=[];
+let pathMap=new Map();
+points=[];
     window.gameBoot.taskProgress(26,171);
 const placedNodes=[];
     window.gameBoot.taskProgress(27,171);
@@ -86,7 +126,7 @@ for(const [id,xyz] of Object.entries(network.nodes)){if(window.gameBoot.shouldYi
         network.nodes[id]=chosen.toArray();chosen.lineId=service.id;placedNodes.push(chosen);
     }
     window.gameBoot.taskProgress(28,171);
-const junctions=Object.entries(network.nodes).map(([id,p])=>({id,lineId:id.split('_')[0],center:new THREE.Vector3(...p),radius:80}));
+junctions=Object.entries(network.nodes).map(([id,p])=>({id,lineId:id.split('_')[0],center:new THREE.Vector3(...p),radius:80}));
     window.gameBoot.taskProgress(29,171);
 let buildingService=null,recordPath=false;
     function corridor(a,b,from,to){const service=buildingService,u=network.sourceNodes[from],v=network.sourceNodes[to],horizontal=Math.abs(v[0]-u[0])>Math.abs(v[2]-u[2]);
@@ -107,7 +147,9 @@ for(const service of services){if(window.gameBoot.shouldYield())await window.gam
         service.points.forEach((p,i)=>{p.lineId=service.id;p.railDirection=service.points[(i+1)%service.points.length].clone().sub(service.points[(i+service.points.length-1)%service.points.length]).normalize();});points.push(...service.points);
     }
     window.gameBoot.taskProgress(33,171);
-const samples=points.length,groundHeights=[],waterCrossings=[];
+let samples=points.length;
+groundHeights=[];
+waterCrossings=[];
     window.gameBoot.taskProgress(34,171);
 for(const p of points){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const floor=terrainHeight(p.x,p.z),water=playerSurvival.surfaceAt(p.x,p.z);groundHeights.push(floor);waterCrossings.push(water!==null&&floor<water+.15);}
     window.gameBoot.taskProgress(35,171);
@@ -123,16 +165,23 @@ for(const p of points){if(window.gameBoot.shouldYield())await window.gameBoot.yi
     window.gameBoot.taskProgress(40,171);
 const selectedStationCenters=[],chosenStationPlans=[];
     window.gameBoot.taskProgress(41,171);
-const stationPlans=[];
+stationPlans=[];
 async function bootPlanStation(spec){
         const original=new THREE.Vector3(...spec.position);if(spec.villageId!==undefined){const shared=chosenStationPlans.find(p=>!p.villageIds?.length&&Math.hypot(p.center.x-original.x,p.center.z-original.z)<210);if(shared){(shared.villageIds??=[]).push(spec.villageId);return null;}}const service=services.find(t=>t.id===spec.lineId);let best=Infinity,plan;
-        for(let j=0;j<service.points.length;j++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
-            const p=service.points[j],distance=Math.hypot(p.x-original.x,p.z-original.z),water=playerSurvival.surfaceAt(p.x,p.z);if(distance>(['Ga Rừng Cổ','Ga Băng Nguyệt 5'].includes(spec.name)?1400:spec.villageId!==undefined?340:Math.max(spec.maxDistance??2800,window.westernHighlands?.contains(original.x,original.z)?1300:0))||water!==null&&terrainHeight(p.x,p.z)<water+.15)continue;
+        const maxDistance=['Ga Rừng Cổ','Ga Băng Nguyệt 5'].includes(spec.name)?1400:
+            spec.villageId!==undefined?340:Math.max(spec.maxDistance??2800,window.westernHighlands?.contains(original.x,original.z)?1300:0);
+        for(let j=0;j<service.points.length;j++){
+            if((j&255)===0&&gameBoot.shouldYield())await gameBoot.yield();
+            const p=service.points[j],distance=Math.hypot(p.x-original.x,p.z-original.z);
+            if(distance>maxDistance)continue;
+            const water=playerSurvival.surfaceAt(p.x,p.z);
+            if(water!==null&&terrainHeight(p.x,p.z)<water+.15)continue;
             if(junctions.some(h=>h.lineId===service.id&&Math.hypot(p.x-h.center.x,p.z-h.center.z)<(spec.villageId!==undefined?35:175))||selectedStationCenters.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<(spec.villageId!==undefined?145:170)))continue;
             const ahead=service.points[(j+1)%service.points.length],heading=Math.atan2(ahead.x-p.x,ahead.z-p.z);
             for(const yaw of [heading]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
                 if(!clearStationSite(p,yaw))continue;const heights=[];let wet=false,straight=true,profileHigh=p.y;
                 for(let offset=-32;offset<=32;offset+=2){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const near=service.points[(j+offset+service.points.length)%service.points.length],q=near.clone().sub(p).applyAxisAngle(new THREE.Vector3(0,1,0),-yaw);if(Math.abs(q.x)>.4)straight=false;profileHigh=Math.max(profileHigh,near.y);}
+                if(!straight)continue;
                 for(const x of [-6,4,14,24,34]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(const z of [-48,-24,0,24,48]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const v=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(p),h=terrainHeight(v.x,v.z),w=playerSurvival.surfaceAt(v.x,v.z);heights.push(h);if(Math.abs(v.x)>EXPANDED_REALM_DATA.bound-5||Math.abs(v.z)>EXPANDED_REALM_DATA.bound-5||w!==null&&h<w||obstacleSurvey.top(v.x,v.z,2,h+17,h+.5)>h+.5)wet=true;}}
                 for(const x of [6,8,10]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let z=50;z<=72;z+=4){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const v=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(p),h=terrainHeight(v.x,v.z),w=playerSurvival.surfaceAt(v.x,v.z);if(w!==null&&h<w+.4||obstacleSurvey.top(v.x,v.z,.8,h+3,h+.4)>h+.4)wet=true;}}
                 if(wet||!straight)continue;const high=Math.max(...heights),low=Math.min(...heights),grounded=profileHigh-high<1&&high-low<6,right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),inside=(service.left+service.right)/2-p.x,score=spec.villageId!==undefined?distance*80+(high-low)*2:(grounded?0:100000)+(high-low)*180+distance+(straight?0:5000)-(right.x*inside>0?15:0);
@@ -146,24 +195,52 @@ stationPlans.sort((a,b)=>a.index-b.index);
     window.gameBoot.taskProgress(42,171);
 for(const plan of stationPlans){if(window.gameBoot.shouldYield())await window.gameBoot.yield();plan.name=plan.name.replace(/lâu đài/gi,'Đồng Nguyệt Quang');}
     window.gameBoot.taskProgress(43,171);
-const names=stationPlans.map(plan=>plan.name);
+names=stationPlans.map(plan=>plan.name);
     window.gameBoot.taskProgress(44,171);
 for(let i=0;i<samples;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const p=points[i];groundHeights[i]=terrainHeight(p.x,p.z);const water=playerSurvival.surfaceAt(p.x,p.z);waterCrossings[i]=water!==null&&groundHeights[i]<water+.15;}
     // Only shallow station pads are levelled. Buildings and rugged terrain are
     // excluded by site selection; the surrounding ground blends back gradually.
     window.gameBoot.taskProgress(45,171);
-for(const mesh of terrainMeshes){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const vertices=mesh.geometry.attributes.position,inverse=mesh.matrixWorld.clone().invert();let changed=false;
-        for(let i=0;i<vertices.count;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const v=new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld);if(window.westernHighlands?.villages.some(t=>Math.hypot(v.x-t.center.x,v.z-t.center.z)<70))continue;let y=v.y;for(const plan of stationPlans){if(window.gameBoot.shouldYield())await window.gameBoot.yield();if(!plan.grounded)continue;const q=v.clone().sub(plan.center).applyAxisAngle(new THREE.Vector3(0,1,0),-plan.yaw),edge=Math.max(THREE.MathUtils.smoothstep(Math.abs(q.x-14),22,48),THREE.MathUtils.smoothstep(Math.abs(q.z),56,78));if(edge<1)y=THREE.MathUtils.lerp(y,plan.grade,1-edge);}if(Math.abs(y-v.y)>.00001){v.y=y;v.applyMatrix4(inverse);vertices.setXYZ(i,v.x,v.y,v.z);changed=true;}}
-        if(changed){vertices.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();}}
+const padSize=128,padCells=new Map();
+for(const plan of stationPlans){
+    if(!plan.grounded)continue;
+    const pad={plan,cos:Math.cos(plan.yaw),sin:Math.sin(plan.yaw)};
+    for(let x=Math.floor((plan.center.x-101)/padSize);x<=Math.floor((plan.center.x+101)/padSize);x++)
+        for(let z=Math.floor((plan.center.z-101)/padSize);z<=Math.floor((plan.center.z+101)/padSize);z++){
+            const key=x+','+z;
+            if(!padCells.has(key))padCells.set(key,[]);
+            padCells.get(key).push(pad);
+        }
+}
+const terrainVertex=new THREE.Vector3();
+for(const mesh of terrainMeshes){
+    const vertices=mesh.geometry.attributes.position,inverse=mesh.matrixWorld.clone().invert();
+    let changed=false;
+    for(let i=0;i<vertices.count;i++){
+        if((i&511)===0&&gameBoot.shouldYield())await gameBoot.yield();
+        const v=terrainVertex.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld);
+        const pads=padCells.get(Math.floor(v.x/padSize)+','+Math.floor(v.z/padSize));
+        if(!pads||window.westernHighlands?.villages.some(t=>Math.hypot(v.x-t.center.x,v.z-t.center.z)<70))continue;
+        let y=v.y;
+        for(const {plan,cos,sin} of pads){
+            const dx=v.x-plan.center.x,dz=v.z-plan.center.z,x=dx*cos-dz*sin,z=dx*sin+dz*cos;
+            const edge=Math.max(THREE.MathUtils.smoothstep(Math.abs(x-14),22,48),THREE.MathUtils.smoothstep(Math.abs(z),56,78));
+            if(edge<1)y=THREE.MathUtils.lerp(y,plan.grade,1-edge);
+        }
+        if(Math.abs(y-v.y)>.00001){v.y=y;v.applyMatrix4(inverse);vertices.setXYZ(i,v.x,v.y,v.z);changed=true;}
+    }
+    if(changed){vertices.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();}
+}
     window.gameBoot.taskProgress(46,171);
 await rebuildTerrainIndex();window.gameBoot.taskProgress(47,171);
 for(let i=0;i<points.length;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();groundHeights[i]=terrainHeight(points[i].x,points[i].z);}
     window.gameBoot.taskProgress(48,171);
-const clearance=await resolveRailwayClearance(points,networkPaths,terrainHeight,railWaterAt,obstacleSurvey,stationPlans,junctions,services);
+clearance=await resolveRailwayClearance(points,networkPaths,terrainHeight,railWaterAt,obstacleSurvey,stationPlans,junctions,services);
     window.gameBoot.taskProgress(49,171);
-const outward=services[0],returnPoints=outward.points.map((p,i)=>{const direction=outward.points[(i+1)%outward.points.length].clone().sub(outward.points[(i+outward.points.length-1)%outward.points.length]);direction.y=0;direction.normalize();const q=p.clone().add(new THREE.Vector3(-direction.z*18,0,direction.x*18));q.lineId='return';return q;}).reverse();
+let outward=services[0];
+returnPoints=outward.points.map((p,i)=>{const direction=outward.points[(i+1)%outward.points.length].clone().sub(outward.points[(i+outward.points.length-1)%outward.points.length]);direction.y=0;direction.normalize();const q=p.clone().add(new THREE.Vector3(-direction.z*18,0,direction.x*18));q.lineId='return';return q;}).reverse();
     window.gameBoot.taskProgress(50,171);
-const returnService={id:'return',name:'Chiều về',points:returnPoints};window.gameBoot.taskProgress(51,171);
+returnService={id:'return',name:'Chiều về',points:returnPoints};window.gameBoot.taskProgress(51,171);
 returnPoints.forEach((p,i)=>p.railDirection=returnPoints[(i+1)%returnPoints.length].clone().sub(returnPoints[(i+returnPoints.length-1)%returnPoints.length]).normalize());
     window.gameBoot.taskProgress(52,171);
 const returnPath={id:networkPaths.length,lineId:'return',a:returnPoints[0].clone(),b:returnPoints[0].clone(),points:[...returnPoints,returnPoints[0]]};window.gameBoot.taskProgress(53,171);
@@ -202,20 +279,42 @@ for(const p of returnPoints){if(window.gameBoot.shouldYield())await window.gameB
     window.gameBoot.taskProgress(67,171);
 await levelRailwayStationApproaches(services,stationPlans,terrainHeight);
     window.gameBoot.taskProgress(68,171);
-let highlandGradedVertices=0;window.gameBoot.taskProgress(69,171);
+highlandGradedVertices=0;window.gameBoot.taskProgress(69,171);
 for(let pass=0;pass<2;pass++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();await classifyHighlandRails(services,terrainHeight,railWaterAt);for(const plan of stationPlans){if(window.gameBoot.shouldYield())await window.gameBoot.yield();if(plan.center.x<-2470){plan.trackY=outward.points[plan.routeIndex].y;plan.grounded=true;plan.grade=plan.trackY-.12;}}highlandGradedVertices+=await gradeHighlandRailTerrain(services,worldExpansion.terrain,terrainHeight,railWaterAt,stationPlans);await rebuildTerrainIndex();for(const service of services){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(const p of service.points){if(window.gameBoot.shouldYield())await window.gameBoot.yield();if(p.x<-2470&&p.terrainMode==='ground')p.y=Math.max(p.y,terrainHeight(p.x,p.z)+.12);}}await levelRailwayStationApproaches(services,stationPlans,terrainHeight);}window.gameBoot.taskProgress(70,171);
 await classifyHighlandRails(services,terrainHeight,railWaterAt);
 
     window.gameBoot.taskProgress(71,171);
-const stationGrounding=await groundUnneededStations(services,stationPlans,nativeStationTerrain,railWaterAt,obstacleSurvey,async()=>{await rebuildTerrainIndex();return terrainHeight;});
+stationGrounding=await groundUnneededStations(services,stationPlans,nativeStationTerrain,railWaterAt,obstacleSurvey,async()=>{await rebuildTerrainIndex();return terrainHeight;});
+await fitRequestedStationYards(services,stationPlans,terrainMeshes,terrainHeight,railWaterAt,obstacleSurvey,rebuildTerrainIndex);
+stationGrounding.stations=stationPlans.map(plan=>({name:plan.name,...plan.groundAudit}));
     window.gameBoot.taskProgress(72,171);
-await rebuildTerrainIndex();
 await planGrandTerminal(services,stationPlans,terrainHeight,railWaterAt,obstacleSurvey);
+coastal=await extendCoastalRailway(services,networkPaths,stationPlans,terrainHeight,railWaterAt,obstacleSurvey,rebuildTerrainIndex);
+if(coastal){
+    points.length=groundHeights.length=waterCrossings.length=0;
+    for(const service of services)for(const point of service.points){
+        if(gameBoot.shouldYield())await gameBoot.yield();
+        points.push(point);groundHeights.push(terrainHeight(point.x,point.z));waterCrossings.push(railWaterAt(point.x,point.z)!==null);
+    }
+    stationGrounding.stations=stationPlans.map(plan=>({name:plan.name,...plan.groundAudit}));
+}
+
 for(let i=0;i<stationPlans.length;i++)names[i]=stationPlans[i].name;
     window.gameBoot.taskProgress(73,171);
 const sampledHeights=new Map();window.gameBoot.taskProgress(74,171);
 for(const p of points){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const key=p.x.toFixed(2)+','+p.z.toFixed(2);sampledHeights.set(key,Math.max(sampledHeights.get(key)??-Infinity,p.y));}window.gameBoot.taskProgress(75,171);
 for(const path of networkPaths){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const p=path.points.at(-1);p.y=sampledHeights.get(p.x.toFixed(2)+','+p.z.toFixed(2))??terrainHeight(p.x,p.z)+.2;}
+
+    const terrainEdits=terrainMeshes.map((mesh,i)=>{
+        const data=mesh.geometry.attributes.position.array,previous=originalTerrain[i],edits=[];
+        for(let n=0;n<data.length;n+=3)if(data[n]!==previous[n]||data[n+1]!==previous[n+1]||data[n+2]!==previous[n+2])
+            edits.push(n/3,data[n],data[n+1],data[n+2]);
+        return edits;
+    });
+    gameBoot.railwayBuildData=packRailwayPlan({network,services,networkPaths,points,junctions,groundHeights,waterCrossings,stationPlans,names,clearance,returnPoints,returnService,highlandGradedVertices,stationGrounding,coastal,terrain:terrainEdits,
+        terminal:window.grandTerminalPlan,voidDistrict:window.voidDistrictPlan});
+}
+nativeStationTerrain.dispose();
     window.gameBoot.taskProgress(76,171);
 for(const service of services){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const ps=service.points;service.distances=[0];for(let i=1;i<=ps.length;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();service.distances.push(service.distances.at(-1)+ps[i%ps.length].distanceTo(ps[i-1]));}service.length=service.distances.at(-1);service.tangents=ps.map((p,i)=>ps[(i+1)%ps.length].clone().sub(ps[(i+ps.length-1)%ps.length]).normalize());}
     window.gameBoot.taskProgress(77,171);
@@ -229,9 +328,34 @@ for(const service of services){if(window.gameBoot.shouldYield())await window.gam
 const renderedTrackSegments=[],renderedBridgeSections=[],bridgeWidthScale=1.8;
     window.gameBoot.taskProgress(79,171);
 const noGuardAt=p=>p.y-terrainHeight(p.x,p.z)<3||(window.grandTerminalPlan&&Math.abs((p.x-grandTerminalPlan.center.x)*grandTerminalPlan.side.x+(p.z-grandTerminalPlan.center.z)*grandTerminalPlan.side.z)<28&&Math.abs((p.x-grandTerminalPlan.center.x)*grandTerminalPlan.dir.x+(p.z-grandTerminalPlan.center.z)*grandTerminalPlan.dir.z)<108)||stationPlans.some(plan=>(!p.lineId||plan.lineId===p.lineId)&&Math.hypot(p.x-plan.center.x,p.z-plan.center.z)<90);
-    function batch(kind,spacing,filter=()=>true){const poses=[],seen=new Set();for(const path of networkPaths)for(let i=0;i<path.points.length-1;i+=Math.max(1,Math.round(spacing/2))){const p=sectionPose(path,i),key=p.position.toArray().map(v=>v.toFixed(2)).join(',')+','+((p.yaw%Math.PI+Math.PI)%Math.PI).toFixed(3);if(filter(p.position)&&!seen.has(key)){seen.add(key);poses.push(p);}}if(!poses.length)return;if(kind==='track')renderedTrackSegments.push(...poses);
-        if(kind==='bridge')renderedBridgeSections.push(...poses.map(p=>({...p,widthScale:bridgeWidthScale,guards:!noGuardAt(p.position)})));
-        const dummy=new THREE.Object3D();for(const source of templates[kind].children){const selected=kind==='bridge'&&/^Bridge(Guard|Post)/.test(source.name)?poses.filter(p=>!noGuardAt(p.position)):poses;if(!selected.length)continue;const buckets=new Map();for(const p of selected){const key=Math.floor(p.position.x/512)+','+Math.floor(p.position.z/512);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(p);}for(const bucket of buckets.values()){const mesh=new THREE.InstancedMesh(source.geometry,source.material,bucket.length);mesh.name='Railway_'+kind;for(let i=0;i<bucket.length;i++){const p=bucket[i];dummy.position.copy(p.position);dummy.rotation.set(p.pitch,p.yaw,0,'YXZ');dummy.scale.set(kind==='bridge'?bridgeWidthScale:1,1,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.computeBoundingSphere?.();group.add(mesh);}}}
+    async function batch(kind,spacing,filter=()=>true){
+        const poses=[],seen=new Set();
+        const paths=kind==='track'?[...networkPaths,...services.map(service=>({
+            id:service.id,points:[...service.points,service.points[0]]
+        }))]:networkPaths;
+        for(const path of paths)for(let i=0;i<path.points.length-1;i+=Math.max(1,Math.round(spacing/2))){
+            if(gameBoot.shouldYield())await gameBoot.yield();
+            const a=path.points[i],b=path.points[i+1],delta=b.clone().sub(a),length=delta.length();
+            if(length<.001)continue;
+            if(kind==='bridge'){
+                const p=sectionPose(path,i),key=p.position.toArray().map(v=>v.toFixed(2)).join(',');
+                if(filter(p.position)&&!seen.has(key)){seen.add(key);poses.push(p);}
+                continue;
+            }
+            const endpoints=[a,b].map(p=>p.toArray().map(v=>v.toFixed(3)).join(',')).sort();
+            const key=endpoints.join('|');
+            if(seen.has(key))continue;
+            seen.add(key);
+            const count=Math.ceil(length/2.05),yaw=Math.atan2(delta.x,delta.z),pitch=-Math.atan2(delta.y,Math.hypot(delta.x,delta.z));
+            for(let step=0;step<count;step++){
+                const position=a.clone().lerp(b,(step+.5)/count);
+                poses.push({position,yaw,pitch,pathIndex:path.id,length:length/count});
+            }
+        }
+        if(!poses.length)return;
+        if(kind==='track')for(const p of poses)renderedTrackSegments.push(p);
+        if(kind==='bridge')for(const p of poses)renderedBridgeSections.push({...p,widthScale:bridgeWidthScale,guards:!noGuardAt(p.position)});
+        const dummy=new THREE.Object3D();for(const source of templates[kind].children){const selected=kind==='bridge'&&/^Bridge(Guard|Post)/.test(source.name)?poses.filter(p=>!noGuardAt(p.position)):poses;if(!selected.length)continue;const buckets=new Map();for(const p of selected){const key=Math.floor(p.position.x/512)+','+Math.floor(p.position.z/512);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(p);}for(const bucket of buckets.values()){const mesh=new THREE.InstancedMesh(source.geometry,source.material,bucket.length);mesh.name='Railway_'+kind;for(let i=0;i<bucket.length;i++){const p=bucket[i];dummy.position.copy(p.position);dummy.rotation.set(p.pitch,p.yaw,0,'YXZ');dummy.scale.set(kind==='bridge'?bridgeWidthScale:1,1,kind==='track'&&source.name.startsWith('Rail')?(p.length+.055)/2.05:1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.computeBoundingSphere?.();group.add(mesh);}}}
     // Final clearance is authoritative; stale ground tags must not create tall walls.
     window.gameBoot.taskProgress(80,171);
 const isBridge=p=>p.y-terrainHeight(p.x,p.z)>1.05;
@@ -239,8 +363,8 @@ const isBridge=p=>p.y-terrainHeight(p.x,p.z)>1.05;
 const inJunction=p=>junctions.some(j=>(!p.lineId||j.lineId===p.lineId)&&Math.hypot(p.x-j.center.x,p.z-j.center.z)<80);
     // Sleepers sit on the continuous ground bed; omit the old protruding stone blocks.
     window.gameBoot.taskProgress(82,171);
-batch('track',2);window.gameBoot.taskProgress(83,171);
-batch('bridge',8,p=>isBridge(p)&&!inJunction(p));
+await batch('track',2);window.gameBoot.taskProgress(83,171);
+await batch('bridge',8,p=>isBridge(p)&&!inJunction(p));
     // A shared switch bed replaces overlapping decks and guardrails at a hub.
     window.gameBoot.taskProgress(84,171);
 const junctionDeckCells=new Map(),tile=2.5;
@@ -254,9 +378,39 @@ let tileIndex=0;window.gameBoot.taskProgress(90,171);
 for(const p of junctionDeckCells.values()){if(window.gameBoot.shouldYield())await window.gameBoot.yield();tileMatrix.makeTranslation(p.x,p.y,p.z);switchBed.setMatrixAt(tileIndex++,tileMatrix);}window.gameBoot.taskProgress(91,171);
 group.add(switchBed);
     window.gameBoot.taskProgress(92,171);
+const segments=networkPaths.flatMap(path=>path.points.slice(0,-1).map((a,i)=>({a,b:path.points[i+1]}))),trackGrid=new Map(),cellKey=(x,z)=>Math.floor(x/16)+','+Math.floor(z/16);
+segments.forEach((segment,i)=>{const key=cellKey(segment.a.x,segment.a.z);if(!trackGrid.has(key))trackGrid.set(key,[]);trackGrid.get(key).push(i);});
+function intersectsTrack(x,z,bottom,top,radius){
+    const limit=radius+3.35,gx=Math.floor(x/16),gz=Math.floor(z/16);
+    for(let a=gx-1;a<=gx+1;a++)for(let b=gz-1;b<=gz+1;b++)for(const i of trackGrid.get(a+','+b)||[]){
+        const {a:p,b:q}=segments[i],dx=q.x-p.x,dz=q.z-p.z,length=Math.hypot(dx,dz);
+        if(length<.001)continue;
+        const along=((x-p.x)*dx+(z-p.z)*dz)/length;
+        const offset=((x-p.x)*dz-(z-p.z)*dx)/length;
+        if(Math.abs(offset)>limit)continue;
+        const lo=Math.max(0,along-radius),hi=Math.min(length,along+radius);
+        if(lo>hi)continue;
+        const y0=p.y+(q.y-p.y)*lo/length,y1=p.y+(q.y-p.y)*hi/length;
+        if(top>Math.min(y0,y1)-.8&&bottom<Math.max(y0,y1)+7.2)return true;
+    }
+    return false;
+}
 const pillars=[],pierKeys=new Set(),pierGeometry=new THREE.CylinderGeometry(.65,.9,1,8);
     window.gameBoot.taskProgress(93,171);
-for(const path of networkPaths){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let i=0;i<path.points.length;i+=12){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const p=path.points[i];if(window.grandTerminalPlan){const t=grandTerminalPlan,v=p.clone().sub(t.center);if(Math.abs(v.dot(t.side))<84&&Math.abs(v.dot(t.dir))<98)continue;}if(!isBridge(p))continue;const bottom=terrainHeight(p.x,p.z),height=p.y-1.1-bottom,key=Math.round(p.x/4)+','+Math.round(p.z/4);if(height>.2&&!pierKeys.has(key)&&obstacleSurvey.top(p.x,p.z,p.x<-2470?4:1,p.y-1.1,bottom)<bottom+.25){const mesh=new THREE.Mesh(pierGeometry,materials.stone);mesh.name='RailwayBridgePier';mesh.position.set(p.x,bottom+height/2,p.z);const width=p.x<-2470&&height>25?Math.min(4,1+height/40):1;mesh.scale.set(width,height,width);mesh.userData.width=width;mesh.userData.height=height;mesh.updateMatrix();pillars.push(mesh);pierKeys.add(key);}}}
+for(const path of networkPaths){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let i=0;i<path.points.length;i+=12){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
+    for(const shift of [0,-3,3,-6,6]){
+        const p=path.points[i+shift];
+        if(!p||!isBridge(p))continue;
+        if(window.grandTerminalPlan){const t=grandTerminalPlan,v=p.clone().sub(t.center);if(Math.abs(v.dot(t.side))<84&&Math.abs(v.dot(t.dir))<98)continue;}
+        const bottom=terrainHeight(p.x,p.z),top=p.y-1.1,height=top-bottom,key=Math.round(p.x/4)+','+Math.round(p.z/4);
+        if(height<=.2)continue;
+        if(pierKeys.has(key))break;
+        const width=p.x<-2470&&height>25?Math.min(4,1+height/40):1;
+        if(intersectsTrack(p.x,p.z,bottom,top,.9*width)||obstacleSurvey.top(p.x,p.z,Math.max(p.x<-2470?4:1,.9*width),top,bottom)>=bottom+.25)continue;
+        const mesh=new THREE.Mesh(pierGeometry,materials.stone);mesh.name='RailwayBridgePier';mesh.position.set(p.x,bottom+height/2,p.z);
+        mesh.scale.set(width,height,width);mesh.userData={width,height};mesh.updateMatrix();pillars.push(mesh);pierKeys.add(key);break;
+    }
+}}
     window.gameBoot.taskProgress(94,171);
 const pierDisplay=new THREE.InstancedMesh(pierGeometry,materials.stone,pillars.length);window.gameBoot.taskProgress(95,171);
 pierDisplay.name='RailwayBridgePiers';window.gameBoot.taskProgress(96,171);
@@ -265,9 +419,7 @@ group.add(pierDisplay);
     // One continuous earth mesh fills ground approaches and provides the
     // matching walkable surface, without thousands of separate stone boxes.
     window.gameBoot.taskProgress(98,171);
-const segments=networkPaths.flatMap(path=>path.points.slice(0,-1).map((a,i)=>({a,b:path.points[i+1]}))),trackGrid=new Map(),cellKey=(x,z)=>Math.floor(x/16)+','+Math.floor(z/16);
     window.gameBoot.taskProgress(99,171);
-segments.forEach((segment,i)=>{const key=cellKey(segment.a.x,segment.a.z);if(!trackGrid.has(key))trackGrid.set(key,[]);trackGrid.get(key).push(i);});
     window.gameBoot.taskProgress(100,171);
 const roadGrid=new Map(),roadVertices=[],roadIndices=[];
     function roadTriangle(a,b,c){const den=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);if(Math.abs(den)<1e-9)return;const triangle={a,b,c,den};for(let x=Math.floor(Math.min(a.x,b.x,c.x)/16);x<=Math.floor(Math.max(a.x,b.x,c.x)/16);x++)for(let z=Math.floor(Math.min(a.z,b.z,c.z)/16);z<=Math.floor(Math.max(a.z,b.z,c.z)/16);z++){const key=x+','+z;if(!roadGrid.has(key))roadGrid.set(key,[]);roadGrid.get(key).push(triangle);}}
@@ -298,17 +450,17 @@ for(const [i,plan] of stationPlans.entries()){if(window.gameBoot.shouldYield())a
         const lamps=new THREE.PointLight(0xffdfac,2,26,1.5);lamps.position.set(8,5,0);model.add(lamps);
         const lm={id:'railway_'+i,name:names[i],icon:'🚂',x:platform.x,z:platform.z,color:'#edc56c'};landmarksData.push(lm);
         const button=document.createElement('button');button.className='tour-btn';button.textContent='🚂 '+names[i];button.onclick=()=>{gameHUD.closePanels();travel(i);};document.querySelector('#hud-travel .hud-destinations').append(button);
-        const stopDistances=[];service.points.forEach((point,j)=>{if(Math.hypot(point.x-p.position.x,point.z-p.position.z)<.05)stopDistances.push(service.distances[j]);});stations.push({grandTerminal:Boolean(plan.grandTerminal),villageIds:plan.villageIds||[],lineId:plan.lineId,grounded:plan.grounded&&slabTop-terrainHeight(platform.x,platform.z)<1.2,name:names[i],distance,stopDistances,model,platform,yaw:p.yaw,foundation,slabTop,sign});}
+        const stopDistances=[];service.points.forEach((point,j)=>{if(Math.hypot(point.x-p.position.x,point.z-p.position.z)<.05)stopDistances.push(service.distances[j]);});stations.push({intersectsTrack,infield:Boolean(plan.infield),grandTerminal:Boolean(plan.grandTerminal),flushYard:Boolean(plan.flushYard),villageIds:plan.villageIds||[],lineId:plan.lineId,grounded:plan.grounded&&slabTop-terrainHeight(platform.x,platform.z)<1.2,name:names[i],distance,stopDistances,model,platform,yaw:p.yaw,foundation,slabTop,sign});}
     window.gameBoot.taskProgress(111,171);
 for(const station of stations){if(window.gameBoot.shouldYield())await window.gameBoot.yield();station.access=station.grandTerminal?{root:new THREE.Group(),kind:"terminal",surfaces:[],solids:[],rise:18}:buildRailwayAccess(station,terrainHeight,obstacleSurvey,materials,group);}
     window.gameBoot.taskProgress(112,171);
 const reversePlatforms=[];window.gameBoot.taskProgress(113,171);
-for(const s of stations){if(window.gameBoot.shouldYield())await window.gameBoot.yield();let best=Infinity,index=0;returnPoints.forEach((p,i)=>{const d=Math.hypot(p.x-s.model.position.x,p.z-s.model.position.z);if(d<best){best=d;index=i;}});s.returnDistance=returnService.distances[index];const p=pose(s.returnDistance,returnService),forward=new THREE.Vector3(Math.sin(p.yaw),0,Math.cos(p.yaw)),side=new THREE.Vector3(forward.z,0,-forward.x),root=new THREE.Group();root.name='ReturnPlatform';root.position.copy(p.position);root.rotation.y=p.yaw;group.add(root);const deck=new THREE.Mesh(new THREE.BoxGeometry(3.5,.25,62),materials.stone);deck.position.set(6,-.2,0);root.add(deck);s.returnPlatform=p.position.clone().addScaledVector(side,6);s.returnPlatform.y-=.075;const platform={root,position:s.returnPlatform,yaw:p.yaw};reversePlatforms.push(platform);}
+for(const s of stations){if(window.gameBoot.shouldYield())await window.gameBoot.yield();let best=Infinity,index=0;returnPoints.forEach((p,i)=>{const d=Math.hypot(p.x-s.model.position.x,p.z-s.model.position.z);if(d<best){best=d;index=i;}});s.returnDistance=returnService.distances[index];const p=pose(s.returnDistance,returnService),yaw=p.yaw+(s.infield?Math.PI:0),side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),root=new THREE.Group();root.name='ReturnPlatform';root.position.copy(p.position);root.rotation.y=yaw;group.add(root);const deck=new THREE.Mesh(new THREE.BoxGeometry(3.5,.25,62),materials.stone);deck.position.set(6,-.2,0);root.add(deck);s.returnPlatform=p.position.clone().addScaledVector(side,6);s.returnPlatform.y-=.075;const platform={root,position:s.returnPlatform,yaw,infield:s.infield};reversePlatforms.push(platform);}
     // Platforms over a nearby river approach need open supports too, rather
     // than extending the whole station slab down to the ground as a wall.
     window.gameBoot.taskProgress(114,171);
 const stationPillars=[];
-    function platformPiers(root,top,xs,zs,station){for(const x of xs)for(const z of zs){const p=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),root.rotation.y).add(root.position),bottom=terrainHeight(p.x,p.z),height=top-bottom;if(height<=.8||obstacleSurvey.top(p.x,p.z,.65,top-.2,bottom+.2)>bottom+.25)continue;const mesh=new THREE.Mesh(pierGeometry,materials.stone);mesh.position.set(p.x,bottom+height/2,p.z);mesh.scale.set(.8,height,.8);mesh.userData={height,width:.8,station};mesh.updateMatrix();stationPillars.push(mesh);pillars.push(mesh);}}
+    function platformPiers(root,top,xs,zs,station){for(const x of xs)for(const z of zs){const p=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),root.rotation.y).add(root.position),bottom=terrainHeight(p.x,p.z),height=top-bottom;if(height<=.8||intersectsTrack(p.x,p.z,bottom,top,.72)||obstacleSurvey.top(p.x,p.z,.65,top-.2,bottom+.2)>bottom+.25)continue;const mesh=new THREE.Mesh(pierGeometry,materials.stone);mesh.position.set(p.x,bottom+height/2,p.z);mesh.scale.set(.8,height,.8);mesh.userData={height,width:.8,station};mesh.updateMatrix();stationPillars.push(mesh);pillars.push(mesh);}}
     window.gameBoot.taskProgress(115,171);
 stations.forEach((s,i)=>{if(s.grandTerminal)return;platformPiers(s.model,s.slabTop-.14,[4,24],[-34,0,34],i);const p=reversePlatforms[i];platformPiers(p.root,p.position.y-.2,[4.5,12],[-26,0,26],i);});
     window.gameBoot.taskProgress(116,171);
@@ -420,7 +572,7 @@ document.body.append(panel);
     function cycleLine(){if(aboard||nearestStation()<0||lineChoice.disabled)return false;lineChoice.selectedIndex=(lineChoice.selectedIndex+1)%lineChoice.options.length;render();return true;}
     function cycleSeat(){if(!aboard)return false;const index=(Number(seatChoice.value)+1)%seats.length;seatChoice.value=String(index);return chooseSeat(index);}
     function travel(i=0,returnLane=false,keepPointerLock=false){restoreView();exitStation=null;lineChoice.value='next';window.worldSurface?.resetCamera();aboard=false;ridingTrain=null;selectedLineId=stations[i].lineId;passenger.seat=null;isSitting=false;playerGroup.visible=true;const s=stations[i];const landing=returnLane?s.returnPlatform:s.platform;playerGroup.position.copy(landing);currentGroundY=landing.y;isGrounded=true;jumpVelocityY=0;resetGameplayInput({keepPointerLock});heroMotion.reset();playerSurvival.refresh();camYaw=s.yaw+Math.PI/2;camPitch=.05;window.playerLife?.resetFall();render();focusGameplay();}
-    function toggleRide(){const train=focusTrain();if(train.state!=='stopped')return aboard?requestNextStop():false;if(aboard){travel(train.stationIndex,train.trackId==='return',Boolean(window.gameMouse?.captured));}else if(nearestStation()===train.stationIndex){if(train.returnToDepot){showNotification('Đoàn này đang về bến nghỉ. Hãy chọn đoàn khác.');return false;}if(gameState.health<=0)return false;if(!window.monsterCamps?.spendCoin()){showNotification('Cần 1 xu vàng để lên tàu. Dọn sạch bãi quái để nhận xu.');return false;}worldFov=camera.fov;viewFov=72;viewMode=0;exitStation=null;aboard=true;ridingTrain=train;window.playerLife?.protectTrain();Object.assign(passenger,{coach:1,x:0,z:0,seat:null});isSitting=false;rideYaw=train.vehicles[1].rotation.y;camYaw=rideYaw+Math.PI;camPitch=0;resetGameplayInput({keepPointerLock:true});heroMotion.reset();positionPassenger();window.fieldGuide?.record('royal_train_driver');}else return false;render();focusGameplay();return true;}
+    function toggleRide(){if(window.lunarRover?.aboard)return false;const train=focusTrain();if(train.state!=='stopped')return aboard?requestNextStop():false;if(aboard){travel(train.stationIndex,train.trackId==='return',Boolean(window.gameMouse?.captured));}else if(nearestStation()===train.stationIndex){if(train.returnToDepot){showNotification('Đoàn này đang về bến nghỉ. Hãy chọn đoàn khác.');return false;}if(gameState.health<=0)return false;if(!window.monsterCamps?.spendCoin()){showNotification('Cần 1 xu vàng để lên tàu. Dọn sạch bãi quái để nhận xu.');return false;}worldFov=camera.fov;viewFov=72;viewMode=0;exitStation=null;aboard=true;ridingTrain=train;window.playerLife?.protectTrain();Object.assign(passenger,{coach:1,x:0,z:0,seat:null});isSitting=false;rideYaw=train.vehicles[1].rotation.y;camYaw=rideYaw+Math.PI;camPitch=0;resetGameplayInput({keepPointerLock:true});heroMotion.reset();positionPassenger();window.fieldGuide?.record('royal_train_driver');}else return false;render();focusGameplay();return true;}
     window.gameBoot.taskProgress(162,171);
 wait.onclick=()=>requestStop();window.gameBoot.taskProgress(163,171);
 ride.onclick=toggleRide;window.gameBoot.taskProgress(164,171);
@@ -455,7 +607,10 @@ const stationSolids=templates.station.children.filter(m=>solidNames.test(m.name)
             if(d.x>=-6&&d.x<=34&&Math.abs(d.z)<=48&&y>=s.slabTop-MAX_STEP_HEIGHT-.001)return s.slabTop;
         }const track=trackSupport(x,z,y),floor=onGradedGround(x,z,y)?terrainHeight(x,z):-Infinity;return Math.max(track,floor,roadHeight(x,z,y));
     }
-    function update(dt){const overlay=document.querySelector('.modal-overlay.active');if(!gameState.isPlaying||gameState.inDialogue||overlay&&overlay.id!=='modal-terminal-fleet'){render();return;}
+    function update(dt){
+        const overlay=document.querySelector('.modal-overlay.active');
+        const allowsTraffic=overlay?.id==='modal-terminal-fleet'||overlay?.id==='modal-world-atlas';
+        if(!gameState.isPlaying||gameState.inDialogue||overlay&&!allowsTraffic){render();return;}
         const dispatch=window.grandTerminal?.dispatch;
         for(const train of [...trains]){let left=Math.max(0,dt),events=0;while(left>1e-8&&events++<10000){if(train.state==='stopped'){const step=Math.min(left,train.remaining);train.remaining-=step;left-=step;if(train.remaining<=1e-8){train.state='moving';train.remaining=0;}}else{
             if(dispatch?.tryReturn(train))break;
@@ -552,10 +707,40 @@ const stationSolids=templates.station.children.filter(m=>solidNames.test(m.name)
     function passengerVertical(){if(!aboard)return false;keys.jump=false;jumpY=0;jumpVelocityY=0;isGrounded=true;return true;}
     function positionPassenger(){playerGroup.position.copy(passengerPoint(passenger.seat===null?1.92:2.55));playerGroup.visible=false;currentGroundY=playerGroup.position.y;isGrounded=true;jumpVelocityY=0;}
     function updateCamera(){if(!gameState.isPlaying){restoreView();exitStation=null;aboard=false;ridingTrain=null;passenger.seat=null;isSitting=false;playerGroup.visible=true;return;}if(!aboard)return;camera.position.copy(passengerPoint(passenger.seat===null?3.35:3.65));if(viewMode){const car=ridingTrain.vehicles[passenger.coach];car.updateWorldMatrix(true,false);camera.position.copy(car.localToWorld(new THREE.Vector3(viewMode===1?-2.65:2.65,3.65,THREE.MathUtils.clamp(passenger.z,-5.2,5.2))));}const pitch=THREE.MathUtils.clamp(camPitch,-1.15,1);camera.lookAt(camera.position.clone().add(castleLookDirection(camYaw,pitch)));if(camera.fov!==viewFov||camera.near!==.05){camera.fov=viewFov;camera.near=.05;camera.updateProjectionMatrix();}}
-    function drawMinimap(ctx,cx,cy,scale){ctx.save();ctx.lineWidth=2;for(const path of networkPaths){ctx.strokeStyle=path.lineId==='return'?'#9a8bbb':'#d9bd73';ctx.beginPath();path.points.forEach((p,i)=>{if(!i)ctx.moveTo(cx+p.x*scale,cy+p.z*scale);else ctx.lineTo(cx+p.x*scale,cy+p.z*scale);});ctx.stroke();}for(const s of stations){ctx.fillStyle='#d9bd73';ctx.fillRect(cx+s.platform.x*scale-3,cy+s.platform.z*scale-3,6,6);}for(const train of trains){const p=train.vehicles[0].position;ctx.fillStyle=train.color;ctx.beginPath();ctx.arc(cx+p.x*scale,cy+p.z*scale,4,0,Math.PI*2);ctx.fill();}ctx.restore();}
+    const atlasRail=document.createElement('canvas');atlasRail.width=atlasRail.height=1536;
+    const mapRail=atlasRail.getContext('2d'),mapHalf=EXPANDED_REALM_DATA.mapSpan/2,mapScale=atlasRail.width/(2*mapHalf);
+    for(const path of networkPaths){
+        mapRail.strokeStyle=path.lineId==='return'?'#b2a4db':'#e6c47b';mapRail.lineWidth=1.15;mapRail.beginPath();
+        for(let i=0;i<path.points.length;i+=3){
+            const p=path.points[i],x=(p.x+mapHalf)*mapScale,y=(p.z+mapHalf)*mapScale;
+            if(i===0)mapRail.moveTo(x,y);else mapRail.lineTo(x,y);
+        }
+        const end=path.points.at(-1);mapRail.lineTo((end.x+mapHalf)*mapScale,(end.z+mapHalf)*mapScale);mapRail.stroke();
+    }
+    mapRail.fillStyle='#fff0ba';
+    for(const s of stations)mapRail.fillRect((s.platform.x+mapHalf)*mapScale-1.3,(s.platform.z+mapHalf)*mapScale-1.3,2.6,2.6);
+    function drawTrainMarkers(ctx,cx,cy,scale,size=4){
+        for(const train of window.moonRailway?.physicalTrains??trains){
+            const head=train.vehicles[0],x=cx+head.position.x*scale,y=cy+head.position.z*scale;
+            if(x< -10||x>ctx.canvas.width+10||y< -10||y>ctx.canvas.height+10)continue;
+            ctx.save();ctx.translate(x,y);ctx.rotate(-head.rotation.y);
+            ctx.fillStyle=train.color;ctx.strokeStyle='#142738';ctx.lineWidth=1;
+            ctx.beginPath();ctx.roundRect(-size*.63,-size,size*1.26,size*2,size*.43);ctx.fill();ctx.stroke();
+            ctx.fillStyle='#fff4ca';ctx.fillRect(-size*.32,size*.45,size*.64,size*.27);ctx.restore();
+        }
+    }
+    function drawMinimap(ctx,cx,cy,scale,atlas=false){
+        const side=mapHalf*scale;
+        ctx.drawImage(atlasRail,cx-side,cy-side,side*2,side*2);
+        if(atlas){
+            ctx.fillStyle='#e6c47b';
+            for(const s of stations){const x=cx+s.platform.x*scale,y=cy+s.platform.z*scale;ctx.fillRect(x-1.5,y-1.5,3,3);}
+        }
+        drawTrainMarkers(ctx,cx,cy,scale,atlas?5.5:3.5);
+    }
     window.gameBoot.taskProgress(168,171);
 for(const train of trains){if(window.gameBoot.shouldYield())await window.gameBoot.yield();train.vehicles.forEach((model,i)=>place(model,train.distance-i*15,train));updateGangways(train);}
     window.gameBoot.taskProgress(169,171);
-window.moonRailway={admitReserve,releaseReserve,parkReserve,updateGangways,get physicalTrains(){const joining=window.grandTerminal?.dispatch?.joining?.train;return joining?[...trains,joining]:trains;},createDisplayVehicle(kind,color){const model=vehicleTemplates[kind].clone(true),paint=materials.red.clone();paint.color.set(color);model.traverse(m=>{if(m.isMesh&&m.material===materials.red)m.material=paint;});return model;},stationPillars,stationGrounding,highlandGradedVertices,materials,cruiseSpeed:84,leaveForRespawn(){restoreView();exitStation=null;aboard=false;ridingTrain=null;passenger.seat=null;isSitting=false;playerGroup.visible=true;},group,stations,trains,services,reversePlatforms,railWaterAt,returnService,minimumHeadway,trafficGap,stationCalls,passenger,junctions,junctionDeckCells,renderedTrackSegments,renderedBridgeSections,bridgeWidthScale,obstacleSurvey,clearance,isBridge,seats,nearestSeat,chooseSeat,standPassenger,toggleSeat,movePassenger,passengerVertical,network,networkPaths,points,segments,groundHeights,waterCrossings,pillars,terrainHeight,roadHeight,earthBed,infrastructureAt,onGradedGround,stationPlans,requestStop,requestNextStop,nextStop,cycleLine,cycleSeat,cycleView,zoomBy,get viewMode(){return viewMode;},get viewFov(){return viewFov;},get exitStation(){return exitStation;},nearestStation,pose:(d,service=focusTrain())=>pose(d,service),vehiclePose:(d,service=focusTrain())=>vehiclePose(d,service),support,blocked,travel,update,updateCamera,toggleRide,drawMinimap,get activeTrain(){return focusTrain();},get vehicles(){return focusTrain().vehicles;},get allVehicles(){return this.physicalTrains.flatMap(t=>t.vehicles);},get driver(){return focusTrain().driver;},get stops(){return focusTrain().stops;},get gangways(){return focusTrain().gangways;},get requests(){return [...focusTrain().requests];},get length(){return focusTrain().length;},get distance(){return focusTrain().distance;},get state(){return focusTrain().state;},get remaining(){return focusTrain().remaining;},get aboard(){return aboard;},get stationIndex(){return focusTrain().stationIndex;}};window.gameBoot.taskProgress(170,171);
+window.moonRailway={coastal,intersectsTrack,admitReserve,releaseReserve,parkReserve,updateGangways,get physicalTrains(){const joining=window.grandTerminal?.dispatch?.joining?.train;return joining?[...trains,joining]:trains;},createDisplayVehicle(kind,color){const model=vehicleTemplates[kind].clone(true),paint=materials.red.clone();paint.color.set(color);model.traverse(m=>{if(m.isMesh&&m.material===materials.red)m.material=paint;});return model;},stationPillars,stationGrounding,highlandGradedVertices,materials,cruiseSpeed:84,leaveForRespawn(){restoreView();exitStation=null;aboard=false;ridingTrain=null;passenger.seat=null;isSitting=false;playerGroup.visible=true;},group,stations,trains,services,reversePlatforms,railWaterAt,returnService,minimumHeadway,trafficGap,stationCalls,passenger,junctions,junctionDeckCells,renderedTrackSegments,renderedBridgeSections,bridgeWidthScale,obstacleSurvey,clearance,isBridge,seats,nearestSeat,chooseSeat,standPassenger,toggleSeat,movePassenger,passengerVertical,network,networkPaths,points,segments,groundHeights,waterCrossings,pillars,terrainHeight,roadHeight,earthBed,infrastructureAt,onGradedGround,stationPlans,requestStop,requestNextStop,nextStop,cycleLine,cycleSeat,cycleView,zoomBy,drawTrainMarkers,get viewMode(){return viewMode;},get viewFov(){return viewFov;},get exitStation(){return exitStation;},nearestStation,pose:(d,service=focusTrain())=>pose(d,service),vehiclePose:(d,service=focusTrain())=>vehiclePose(d,service),support,blocked,travel,update,updateCamera,toggleRide,drawMinimap,get activeTrain(){return focusTrain();},get vehicles(){return focusTrain().vehicles;},get allVehicles(){return this.physicalTrains.flatMap(t=>t.vehicles);},get driver(){return focusTrain().driver;},get stops(){return focusTrain().stops;},get gangways(){return focusTrain().gangways;},get requests(){return [...focusTrain().requests];},get length(){return focusTrain().length;},get distance(){return focusTrain().distance;},get state(){return focusTrain().state;},get remaining(){return focusTrain().remaining;},get aboard(){return aboard;},get stationIndex(){return focusTrain().stationIndex;}};window.gameBoot.taskProgress(170,171);
 render();
 }

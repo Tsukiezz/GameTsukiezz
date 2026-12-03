@@ -29,7 +29,7 @@ async function installActorAnimation(){
         for(const a of window.livingWorld?.actors||[])add(a);
         for(const a of window.forestWildlife?.actors.values()||[])add(a);
         for(const a of window.polarEcology?.actors||[])add(a);
-        for(const a of window.monsterCamps?.actors||[])add(a,a.kind==='rabbit'?'moon_rabbit':a.kind);
+        for(const a of window.monsterCamps?.actors||[])add(a,'camp_'+a.kind);
         const sources=[window.riverRealm?.wolf,window.bachKhuyet?.tiger,window.evilCavern?.worm,...(window.evilCavern?.warriors||[]),...(window.desertRealm?.infestation.actors||[])];
         for(const a of window.creatureRefresh?.actors||[])if(nearby(a.kit.root,a.group))track(a.kit.root,{kind:a.kit.root.userData.blenderCreature,driver:a.group,source:sources.find(s=>s?.group===a.group)||a,flight:a.group.name.startsWith('FlyingReindeer')});
         for(const a of window.lakeMonsters?.actors||[])track(a.group,{kind:a.spec.id,source:a,nodes:a.joints,aquatic:true});
@@ -77,7 +77,7 @@ async function installActorAnimation(){
                     const walkOffset=legs.length===4?((side<0?0:Math.PI)+(front?0:Math.PI*.5)):legs.length>4?i*Math.PI*.65:(side<0?0:Math.PI);
                     const legPhase=phase+walkOffset+(legs.length===4?Math.atan2(Math.sin(diagonal-walkOffset),Math.cos(diagonal-walkOffset))*run:0),wave=Math.sin(legPhase);
                     if(b.kind==='butterfly'){z=(i%2?1:-1)*Math.sin(clock.value*11)*.8;}
-                    else if(['rabbit','moon_rabbit'].includes(b.kind)){x=Math.sin(phase+(front?Math.PI*.4:0))*.35*weight;p.copy(bone.rest.p);p.y+=Math.pow(Math.max(0,-Math.sin(phase)),2)*b.nativeHeight*.035*weight;}
+                    else if(['rabbit','moon_rabbit','camp_rabbit'].includes(b.kind)){x=Math.sin(phase+(front?Math.PI*.4:0))*.35*weight;p.copy(bone.rest.p);p.y+=Math.pow(Math.max(0,-Math.sin(phase)),2)*b.nativeHeight*.035*weight;}
                     else{x=wave*(flight?.48:amplitude);p.copy(bone.rest.p);p.y+=Math.pow(Math.max(0,-wave),2)*b.nativeHeight*.025*weight;}
                     q.copy(bone.rest.q);procedural=true;
                 }else if(bone.role==='body'&&!dead){p.y+=breath*b.nativeHeight*.003+Math.sin(phase*2)*weight*b.nativeHeight*.008;x=facing*((run*.065)*weight+(attack?(-.035*wind+.065*strike)*recover:0));z=Math.sin(phase)*weight*.018;procedural=true;}

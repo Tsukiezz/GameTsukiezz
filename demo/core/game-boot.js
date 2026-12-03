@@ -2,15 +2,29 @@
 (() => {
     const loaderScript=document.currentScript,manifestUrl=loaderScript.dataset.bootManifest;
     const overlay=document.getElementById('game-loading'),stage=document.getElementById('boot-stage'),percent=document.getElementById('boot-percent'),bar=document.getElementById('boot-progress'),fill=document.getElementById('boot-fill');
-    const lobbyVideo=document.getElementById('lobby-video');if(lobbyVideo){lobbyVideo.autoplay=false;lobbyVideo.pause();lobbyVideo.preload='none';}
+    const play=document.getElementById('btn-play-game'),status=document.getElementById('lobby-load-status');
+    const lobbyOptions=['btn-open-heroes','btn-open-settings','btn-audio-toggle'].map(id=>document.getElementById(id));
+    let playRequested=false;
+    play.addEventListener('click',event=>{
+        if(state.ready)return;
+        event.preventDefault();event.stopImmediatePropagation();
+        playRequested=true;overlay.hidden=false;document.body.classList.add('game-loading');
+        bar.focus();
+    },true);
     const state={ready:false,failed:false,percent:0,history:[{percent:0,at:performance.now()}],steps:[],assets:{loaded:0,total:0},yields:0,maxHeartbeatDelay:0};
     state.frames=0;function paintTick(){state.frames++;if(!state.ready&&!state.failed)requestAnimationFrame(paintTick);}requestAnimationFrame(paintTick);
     let lastYield=performance.now(),lastBeat=performance.now(),lastStep=null,manager=null,assetErrors=[],phaseStart=20,phaseSpan=0;
     const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const heartbeat=setInterval(()=>{const now=performance.now();state.maxHeartbeatDelay=Math.max(state.maxHeartbeatDelay,now-lastBeat);lastBeat=now;},100);
     try{new PerformanceObserver(list=>{for(const entry of list.getEntries()){state.longTasks??=[];if(state.longTasks.length<300)state.longTasks.push({start:entry.startTime,duration:entry.duration});}}).observe({entryTypes:['longtask']});}catch{}
-    function progress(value,label){value=Math.max(state.percent,Math.min(100,Math.floor(value)));if(value!==state.percent){state.percent=value;state.history.push({percent:value,at:performance.now()});}percent.textContent=value+'%';bar.setAttribute('aria-valuenow',String(value));fill.style.width=value+'%';if(label)stage.textContent=label;}
-    async function yieldUI(){state.yields++;await sleep(0);lastYield=performance.now();}
+    function progress(value,label){value=Math.max(state.percent,Math.min(100,Math.floor(value)));if(value!==state.percent){state.percent=value;state.history.push({percent:value,at:performance.now()});percent.textContent=value+'%';bar.setAttribute('aria-valuenow',String(value));fill.style.width=value+'%';status.textContent='Đang chuẩn bị thế giới · '+value+'%';}if(label&&stage.textContent!==label)stage.textContent=label;}
+    async function yieldUI(){
+        state.yields++;
+        // A chain of priority continuations can delay input and timers during long builds.
+        if(state.yields%6===0||!globalThis.scheduler?.yield)await sleep(0);
+        else await globalThis.scheduler.yield();
+        lastYield=performance.now();
+    }
     function shouldYield(){return performance.now()-lastYield>=12;}
     async function checkpoint(done,total,label,weight=1){
         const now=performance.now();if(lastStep){lastStep.ms=now-lastStep.at;state.steps.push(lastStep);}lastStep={label,step:done,at:now};
@@ -20,7 +34,7 @@
     window.addEventListener('error',event=>{if(!state.ready&&event.error)fail(event.error);});
     window.addEventListener('unhandledrejection',event=>{if(!state.ready)fail(event.reason);});
     // Prevent partially initialized controls from receiving input behind the curtain.
-    for(const type of ['keydown','keyup','mousedown','pointerdown','wheel'])window.addEventListener(type,event=>{if(!state.ready&&!event.target?.closest?.('#boot-retry')){event.stopImmediatePropagation();if(event.cancelable)event.preventDefault();}}, {capture:true,passive:false});
+    for(const type of ['keydown','keyup','mousedown','pointerdown','wheel'])window.addEventListener(type,event=>{if(!state.ready&&!overlay.hidden&&!event.target?.closest?.('#boot-retry')){event.stopImmediatePropagation();if(event.cancelable)event.preventDefault();}}, {capture:true,passive:false});
     function trackTextures(){
         manager=THREE.DefaultLoadingManager;const oldStart=manager.onStart,oldProgress=manager.onProgress,oldError=manager.onError;
         manager.onStart=(url,loaded,total)=>{state.assets={loaded,total};oldStart?.(url,loaded,total);};
@@ -45,21 +59,26 @@
         setGraphicsProfile(currentProfileKey);
         const limit=graphicsProfiles[currentProfileKey].lightDistance;
         for(const item of dynamicLights){const light=item.light,lx=light.parent?light.parent.position.x+light.position.x:light.position.x,lz=light.parent?light.parent.position.z+light.position.z:light.position.z,range=Math.min(item.maxDist,limit);light.visible=currentProfileKey!=='low'&&(playerGroup.position.x-lx)**2+(playerGroup.position.z-lz)**2<=range*range;}
-        scene.updateMatrixWorld(true);
-        const lights=[],objects=[];scene.traverseVisible(object=>{if(object.isLight)lights.push(object);if(object.material)objects.push(object);});
-        // Three r128 compile() traverses even hidden map geometry. Compile only
-        // visible objects, in small batches, keeping the original scene and parents.
-        const warmScene=scene.clone(false);let batch=[];
-        warmScene.traverseVisible=callback=>{callback(warmScene);for(const light of lights)callback(light);};
-        warmScene.traverse=callback=>{callback(warmScene);for(const object of batch)callback(object);};
-        for(let i=0;i<objects.length;i+=24){batch=objects.slice(i,i+24);renderer.compile(warmScene,camera);progress(96+2*Math.min(1,(i+24)/objects.length),'Chuẩn bị khung cảnh đầu tiên');await yieldUI();}
-        warmScene.traverse=callback=>callback(warmScene);warmScene.traverseVisible=warmScene.traverse;
         renderer.render(scene,camera);await yieldUI();
     }
     async function start(){
+        await window.tsuventureAccount.prepared;
         // Give the real game backdrop and 0% a complete paint before loading JS.
-        await sleep(80);progress(0,'Chuẩn bị hành trình');
+        await yieldUI();progress(0,'Chuẩn bị hành trình');
         const response=await fetch(manifestUrl,{cache:'no-cache'});if(!response.ok)throw Error('Không tải được danh sách dữ liệu game');const manifest=await response.json();
+        if(manifest.preparedRailway&&window.DecompressionStream){
+            try{
+                const plan=await fetch(manifest.preparedRailway);
+                if(!plan.ok)throw Error('Prepared railway unavailable');
+                window.PREPARED_RAILWAY_PLAN=await new Response(plan.body.pipeThrough(new DecompressionStream('gzip'))).json();
+            }catch(error){console.warn('Surveying the railway for this world:',error.message);}
+        }
+        // Download independent scripts ahead of time, retaining classic-script evaluation order.
+        for(const source of manifest.scripts){
+            const preload=document.createElement('link');
+            preload.rel='preload';preload.as='script';preload.href=source;
+            document.head.append(preload);
+        }
         const initIndex=manifest.scripts.findIndex(src=>src.split('?')[0]==='core/runtime.js');
         for(let i=0;i<manifest.scripts.length;i++){
             if(i<=initIndex)progress(20*i/(initIndex+1),'Tải dữ liệu vương quốc');
@@ -69,9 +88,12 @@
         progress(96,'Chuẩn bị khung cảnh đầu tiên');await yieldUI();
         await warmFirstFrame();progress(98,'Mở cánh cổng hành trình');
         progress(100,'Sẵn sàng khám phá');overlay.setAttribute('aria-busy','false');
-        await sleep(400);state.ready=true;state.readyAt=performance.now();clearInterval(heartbeat);
+        state.ready=true;state.readyAt=performance.now();clearInterval(heartbeat);status.hidden=true;
+        for(const button of lobbyOptions)button.disabled=false;
         clock.start();animate();document.body.classList.remove('game-loading');overlay.classList.add('boot-finished');
-        await sleep(350);overlay.hidden=true;window.dispatchEvent(new CustomEvent('tsuventure-ready'));
+        if(playRequested)play.click();
+        window.dispatchEvent(new CustomEvent('tsuventure-ready'));
+        if(!overlay.hidden){await sleep(350);overlay.hidden=true;}
     }
     window.gameBoot={state,progress,checkpoint,taskProgress(done,total){progress(phaseStart+phaseSpan*done/total);},shouldYield,yield:yieldUI,initialize:async work=>{await yieldUI();await work();},get ready(){return state.ready;}};
     start().catch(fail);

@@ -261,11 +261,12 @@ namespace TsuventureDesktop
                         string[] lines = request.ToString().Split(new[] { "\r\n" }, StringSplitOptions.None), first = lines[0].Split(' ');
                         if (first.Length != 3) { Reply(stream, 400, "Bad request", "text/plain", false); return; }
                         bool head = first[0] == "HEAD";
-                        if (!head && first[0] != "GET") { Reply(stream, 405, "Method not allowed", "text/plain", false); return; }
                         Dictionary<string, string> headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                         foreach (string line in lines) { int colon = line.IndexOf(':'); if (colon > 0) headers[line.Substring(0, colon).Trim()] = line.Substring(colon + 1).Trim(); }
                         string host;
                         if (!headers.TryGetValue("Host", out host) || !(host == "127.0.0.1:" + port || host == "localhost:" + port)) { Reply(stream, 403, "Local requests only", "text/plain", head); return; }
+                        if(first[1].StartsWith("/api/",StringComparison.Ordinal)){AccountProxy.Serve(stream,first[0],first[1],headers,root,port);return;}
+                        if (!head && first[0] != "GET") { Reply(stream, 405, "Method not allowed", "text/plain", false); return; }
                         string url = first[1].Split('?')[0];
                         if (url == "/__tsuventure/status") { Reply(stream, 200, identity, "application/json; charset=utf-8", head); return; }
                         if (url == "/__tsuventure/launch") { Reply(stream, 200, "{\"url\":\"" + Launcher.FreshUrl() + "\"}", "application/json; charset=utf-8", head); return; }
@@ -331,6 +332,7 @@ namespace TsuventureDesktop
                 case ".json": case ".webmanifest": return "application/json; charset=utf-8";
                 case ".png": return "image/png"; case ".jpg": case ".jpeg": return "image/jpeg";
                 case ".svg": return "image/svg+xml"; case ".ico": return "image/x-icon";
+                case ".webp": return "image/webp";
                 case ".webm": return "video/webm"; case ".mp4": return "video/mp4";
                 case ".mp3": return "audio/mpeg"; case ".ogg": return "audio/ogg";
                 case ".woff2": return "font/woff2"; case ".ttf": return "font/ttf";

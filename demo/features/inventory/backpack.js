@@ -8,7 +8,7 @@ async function installBackpack(){
     const active=()=>gameState.isPlaying&&!gameState.inDialogue&&!document.querySelector('.modal-overlay.active');
     function save(){try{localStorage.setItem(key,JSON.stringify({chocolate:count,buffUntil,collected}));}catch{}}
     const modal=document.createElement('div');modal.id='modal-backpack';modal.className='modal-overlay';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','backpack-title');
-    modal.innerHTML='<section class="backpack-card"><header><h2 id="backpack-title"></h2><button class="backpack-close" type="button">×</button></header><p class="backpack-intro"></p><article class="backpack-item"><img src="'+icon+'" alt="Chocolate"><div><h3>Chocolate</h3><p id="chocolate-description"></p><strong id="chocolate-count"></strong><button type="button" id="use-chocolate"></button></div></article><p id="backpack-effect" role="status"></p><p class="backpack-hint"></p></section>';document.body.append(modal);
+    modal.innerHTML='<section class="backpack-card"><header><h2 id="backpack-title"></h2><button class="backpack-close" type="button">×</button></header><p class="backpack-intro"></p><article id="backpack-chocolate" class="backpack-item"><img src="'+icon+'" alt="Chocolate"><div><h3>Chocolate</h3><p id="chocolate-description"></p><strong id="chocolate-count"></strong><button type="button" id="use-chocolate"></button></div></article><p id="backpack-effect" role="status"></p><p class="backpack-hint"></p></section>';document.body.append(modal);
     const use=modal.querySelector('#use-chocolate'),close=modal.querySelector('.backpack-close');
     const button=document.createElement('button');button.id='hud-backpack-button';button.className='hud-action';button.type='button';button.innerHTML='▣ <span class="hud-action-text"></span>';button.onclick=open;
     document.querySelector('.hud-actions').insertBefore(button,document.querySelector('.hud-settings-button'));
@@ -34,7 +34,7 @@ async function installBackpack(){
     function dismiss(){closeModal(modal.id);if(gameState.isPlaying)renderer.domElement.focus({preventScroll:true});else (returnFocus||lobby).focus({preventScroll:true});}
     close.onclick=dismiss;use.onclick=consume;
     function consume(){
-        if(!gameState.isPlaying||gameState.inDialogue||count<=0||remaining()>0||document.querySelector('.modal-overlay.active')!==modal)return false;
+        if(!gameState.isPlaying||gameState.inDialogue||count<=0||remaining()>0||document.querySelector('.modal-overlay.active')&&document.querySelector('.modal-overlay.active')!==modal)return false;
         count--;buffUntil=Date.now()+duration;gameState.stamina=100;save();render();updatePlayerVitals();return true;
     }
     window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i'&&!e.repeat&&!e.target.closest('input,textarea,select')){e.preventDefault();modal.classList.contains('active')?dismiss():open();}});
@@ -71,7 +71,7 @@ async function installBackpack(){
     function nearbyLoot(p){return [...drops.values()].map(d=>d.item).filter(i=>Math.hypot(i.pos.x-p.x,i.pos.z-p.z)<=i.radius&&Math.abs(i.pos.y-p.y)<1.2).sort((a,b)=>a.pos.distanceToSquared(p)-b.pos.distanceToSquared(p))[0]||null;}
     function interact(item){
         if(item?.type!=='world_loot')return false;if(!active()||!drops.has(item.lootId)||nearbyLoot(playerGroup.position)!==item)return true;
-        if(count>=99999)return true;collected[item.lootId]=Date.now()+respawnDelay;count++;remove(item.lootId);save();render();showNotification(tr('Đã nhặt chocolate! Nhấn I để mở balo.','Chocolate collected! Press I to open the backpack.'));return true;
+        if(count>=99999)return true;collected[item.lootId]=Date.now()+respawnDelay;count++;remove(item.lootId);save();render();return true;
     }
     function update(dt){
         const seconds=remaining();if(seconds!==lastSecond){lastSecond=seconds;render();updatePlayerVitals();}

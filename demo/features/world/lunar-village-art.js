@@ -12,13 +12,40 @@ function createLunarResident(index){
 }
 
 /* Adapt the Blender tower's proportions to each real, walkable span. */
-function finishSuspensionBridge(root,rows,side,center,railway=false){
-    const bins=makeDesertMeshBins(root),width=railway?12:6,detail={suspension:true,width,towers:[],hangers:[],anchors:[],blenderSource:'LunarVillageAndSuspensionDesign'},count=rows.length;
+function finishSuspensionBridge(root,rows,side,center,railway=false,width=railway?12:6){
+    const bins=makeDesertMeshBins(root),detail={suspension:true,width,towers:[],hangers:[],anchors:[],blenderSource:'LunarVillageAndSuspensionDesign'},count=rows.length;
     const cumulative=[0];for(let i=1;i<count;i++)cumulative.push(cumulative.at(-1)+rows[i].p.distanceTo(rows[i-1].p));const length=cumulative.at(-1),a=rows[0].p,b=rows.at(-1).p,forward=b.clone().sub(a);forward.y=0;forward.normalize();const yaw=Math.atan2(forward.x,forward.z),rotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)),scaleX=width/6;
     function add(name,g,matrix,color){bins.add(g,matrix,color,name);}
     function tube(name,points,r,color){add(name,new THREE.TubeGeometry((points.length===2?new THREE.LineCurve3(points[0],points[1]):new THREE.CatmullRomCurve3(points)),Math.max(16,points.length*2),r,6,false),new THREE.Matrix4(),color);}
-    const i0=Math.max(1,Math.floor(count*.2)),i1=Math.min(count-2,Math.floor(count*.8));
-    for(const index of [i0,i1]){const p=rows[index].p.clone(),matrix=new THREE.Matrix4().compose(p,rotation,new THREE.Vector3(scaleX,1,1));stampLunarModel(bins,'suspension_tower',matrix,{},'BlenderSuspensionTower');detail.towers.push({position:p.clone(),height:18,index});for(const sign of [-1,1]){const q=p.clone().addScaledVector(side,sign*4.6*scaleX);const ground=window.worldSurface?.height(q.x,q.z)??moonRailway.terrainHeight(q.x,q.z),h=Math.max(0,p.y-ground);if(h>.2){const matrix=new THREE.Matrix4().compose(new THREE.Vector3(q.x,ground+h/2,q.z),rotation,new THREE.Vector3(1,1,1));add('SuspensionTowerFoundation',new THREE.BoxGeometry(1.6*scaleX*Math.min(2.5,1+h/50),h,2.1*Math.min(2.5,1+h/50)),matrix,'#7e8b92');addCylinderCollider(q.x,q.z,scaleX,ground,p.y,false);colliders.at(-1).name='suspension-tower-foundation';}addCylinderCollider(q.x,q.z,.7,p.y,p.y+17,false);colliders.at(-1).name='suspension-tower';}}
+    function footing(p,sign){
+        const q=p.clone().addScaledVector(side,sign*4.6*scaleX),ground=window.worldSurface?.height(q.x,q.z)??moonRailway.terrainHeight(q.x,q.z);
+        const h=Math.max(0,p.y-ground),scale=Math.min(2.5,1+h/50),w=1.6*scaleX*scale,d=2.1*scale;
+        return {q,ground,h,w,d,clear:!moonRailway.intersectsTrack(q.x,q.z,ground,p.y,Math.hypot(w,d)/2)};
+    }
+    function towerSite(preferred,min,max){
+        for(const shift of [0,-1,1,-2,2,-3,3,-4,4,-5,5]){
+            const index=preferred+shift;
+            if(index<min||index>max)continue;
+            if([-1,1].every(sign=>footing(rows[index].p,sign).clear))return index;
+        }
+        return preferred;
+    }
+    const midpoint=Math.floor((count-1)/2);
+    const i0=towerSite(Math.max(1,Math.floor(count*.2)),1,midpoint);
+    const i1=towerSite(Math.min(count-2,Math.floor(count*.8)),midpoint+1,count-2);
+    for(const index of [i0,i1]){
+        const p=rows[index].p.clone(),matrix=new THREE.Matrix4().compose(p,rotation,new THREE.Vector3(scaleX,1,1));
+        stampLunarModel(bins,'suspension_tower',matrix,{},'BlenderSuspensionTower');detail.towers.push({position:p.clone(),height:18,index});
+        for(const sign of [-1,1]){
+            const {q,ground,h,w,d,clear}=footing(p,sign);
+            if(h>.2&&clear){
+                const matrix=new THREE.Matrix4().compose(new THREE.Vector3(q.x,ground+h/2,q.z),rotation,new THREE.Vector3(1,1,1));
+                add('SuspensionTowerFoundation',new THREE.BoxGeometry(w,h,d),matrix,'#7e8b92');
+                addCylinderCollider(q.x,q.z,scaleX,ground,p.y,false);colliders.at(-1).name='suspension-tower-foundation';
+            }
+            addCylinderCollider(q.x,q.z,.7,p.y,p.y+17,false);colliders.at(-1).name='suspension-tower';
+        }
+    }
     for(const sign of [-1,1]){
         const cable=[];for(let i=0;i<count;i++){const p=rows[i].p.clone().addScaledVector(side,sign*(width/2+.35));let h;if(i<i0)h=THREE.MathUtils.lerp(2.2,17,(i/Math.max(1,i0)));else if(i>i1)h=THREE.MathUtils.lerp(17,2.2,(i-i1)/Math.max(1,count-1-i1));else{const t=(i-i0)/(i1-i0);h=5.3+11.7*(2*t-1)**2;}p.y+=h;cable.push(p);}tube('SuspensionMainCable',cable,railway?.2:.11,'#b8ad93');
         const handrail=[];for(let i=0;i<count;i++){const p=rows[i].p.clone().addScaledVector(side,sign*(width/2+.1));p.y+=railway?1.65:1.2;handrail.push(p);}tube('SuspensionHandrail',handrail,.085,'#b9b197');

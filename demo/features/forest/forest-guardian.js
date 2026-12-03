@@ -19,7 +19,7 @@ async function installForestGuardian(){
     bar.className='lake-boss-bar';bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','10000');bar.append(fill);panel.append(label,hp,bar,status);gameHud.append(panel);
     const marker=new THREE.Mesh(new THREE.RingGeometry(3.2,3.45,40),new THREE.MeshBasicMaterial({color:0xdca343,side:THREE.DoubleSide,transparent:true,opacity:.85,depthWrite:false}));marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
     const MAX_HP=10000,MELEE_DAMAGE=65,ROOT_DAMAGE=25,ROOT_SECONDS=3;
-    let health=MAX_HP,state='tree',blend=0,time=0,timer=0,cooldown=1,rootCooldown=7,roarCooldown=0,pending=null,rootTimer=0,rootAge=99,rootHit=false,rewarded=false,walkSpeed=0;
+    let health=MAX_HP,state='tree',blend=0,time=0,timer=0,cooldown=1,rootCooldown=7,roarCooldown=0,pending=null,rootTimer=0,rootAge=99,rootHit=false,walkSpeed=0;
     const home=p.clone();collider.dynamicLakeMonster=true;
     const target=new THREE.Vector3(),rootTarget=new THREE.Vector3(),rootAnchor=new THREE.Vector3();
     const roots=new THREE.Group();roots.name='GuardianBindingRoots';roots.visible=false;scene.add(roots);
@@ -33,7 +33,7 @@ async function installForestGuardian(){
     function canBind(){return rootTimer>0&&health>0&&active()&&playerGroup.position.distanceTo(rootAnchor)<5;}
     function hud(){panel.hidden=!gameState.isPlaying||distance()>42||state==='tree';label.textContent='Thần Rừng';hp.textContent=health+' / '+MAX_HP;bar.setAttribute('aria-label',label.textContent);bar.setAttribute('aria-valuenow',health);fill.style.width=health/MAX_HP*100+'%';status.textContent=state==='dead'?'Đã bị hạ':rootTimer>0?'Rễ trói chân · '+Math.ceil(rootTimer)+' giây':state==='rootcast'?'Rễ đang trỗi dậy — rời vòng xanh!':state==='summoning'?'Tuyệt chiêu: triệu hồi Sinh Linh Cây Cối!':state==='windup'?'Đòn tay — tránh vòng vàng!':'Kẻ bảo vệ Rừng Nguyên Sinh';}
     function wake(){state='waking';timer=0;sound('emerge');}
-    function hit(amount){if(!active()||health<=0||!Number.isFinite(amount)||amount<=0)return false;health=Math.max(0,health-heroOutgoingDamage(amount,health));if(!health){state='dead';timer=0;marker.visible=false;collider.disabled=true;releaseRoots();sound('death');window.fieldGuide?.record(data.id,true);if(!rewarded){rewarded=true;window.monsterCamps?.add('forestHeart',1);window.itemReceipts?.scan();sfx.pickup();showNotification('Đánh bại Thần Rừng · Nhận Trái Tim Rừng Rậm!');}}else if(state==='tree')wake();hud();return true;}
+    function hit(amount,direct=false){if(!active()||health<=0||!Number.isFinite(amount)||amount<=0)return false;health=Math.max(0,health-heroOutgoingDamage(amount,health,direct));if(!health){state='dead';timer=0;marker.visible=false;collider.disabled=true;releaseRoots();sound('death');window.fieldGuide?.record(data.id,true);monsterRevivals.defeat('forest_guardian',()=>{window.monsterCamps?.add('forestHeart',1);window.itemReceipts?.scan();sfx.pickup();});}else if(state==='tree')wake();hud();return true;}
     function playerAttack(hero){
         const range=hero==='rabbit'?22:2.6;if(distance()-1.7>range||Math.abs(playerGroup.position.y-p.y)>4||health<=0)return false;
         const start=playerGroup.position.clone().add(new THREE.Vector3(0,.4,0)),dir=p.clone().add(new THREE.Vector3(0,.7,0)).sub(start),steps=Math.ceil(dir.length()/.6);collider.disabled=true;let blocked=false;
@@ -44,12 +44,23 @@ async function installForestGuardian(){
     function beginSummon(){if(!active()||state!=='awake'||health<=0||distance()>24)return false;state='summoning';timer=0;marker.visible=false;sound('ultimate');return true;}
     function beginRoots(){state='rootcast';timer=0;rootTarget.copy(playerGroup.position);rootTarget.y=ancientGrove.ground(rootTarget.x,rootTarget.z)??rootTarget.y;rootWarning.position.copy(rootTarget).y+=.06;rootWarning.visible=true;rootAge=99;rootHit=false;sound('skill');}
     function walk(dt,near){const desired=state==='awake'&&near&&distance()>5.5?1.7:0;walkSpeed+=(desired-walkSpeed)*(1-Math.exp(-dt*5));if(desired&&walkSpeed>.01){const dir=playerGroup.position.clone().sub(p);dir.y=0;dir.normalize();const next=p.clone().addScaledVector(dir,walkSpeed*dt),y=ancientGrove.ground(next.x,next.z);collider.disabled=true;const valid=y!==null&&Math.abs(y-p.y)<.5&&Math.hypot(next.x-home.x,next.z-home.z)<22&&!checkCollision(next.x,next.z,y,1.7);collider.disabled=false;if(valid){p.set(next.x,y,next.z);group.position.copy(p);Object.assign(collider,{x:p.x,z:p.z,minY:p.y-.2,maxY:p.y+17});}}window.forestAudio?.movement('guardian',group,p,dt);}
+    const guardianLife={
+        group,position:p,maxHealth:MAX_HP,collider,
+        get health(){return health;},set health(value){health=value;},
+        get state(){return state;},set state(value){state=value;}
+    };
+    monsterRevivals.track('forest_guardian',guardianLife,()=>{
+        p.copy(home);group.position.copy(home);awakeModel.position.set(0,0,0);awakeModel.rotation.set(0,0,0);
+        Object.assign(collider,{x:p.x,z:p.z,minY:p.y-.2,maxY:p.y+17});
+        state='tree';blend=timer=roarCooldown=walkSpeed=0;cooldown=1;rootCooldown=7;pending=null;releaseRoots();
+    });
     function update(dt){
         dt=THREE.MathUtils.clamp(dt,0,.1);if(!active()){releaseRoots();hud();return;}time+=dt;timer+=dt;cooldown=Math.max(0,cooldown-dt);rootCooldown=Math.max(0,rootCooldown-dt);roarCooldown=Math.max(0,roarCooldown-dt);
+        if(pending){pending.remaining-=dt;if(pending.remaining<=0){const hero=pending.hero;pending=null;playerAttack(hero);}}
+        if(window.relicSkills?.blocksCombat(group))return;
         if(rootTimer>0){if(playerGroup.position.distanceTo(rootAnchor)>5||health<=0)releaseRoots();else{rootTimer=Math.max(0,rootTimer-dt);if(!rootTimer)rootAge=Math.max(rootAge,3);}}
         if(rootAge<5){rootAge+=dt;const rise=THREE.MathUtils.smoothstep(rootAge,0,.4),fall=1-THREE.MathUtils.smoothstep(rootAge,3.2,4);roots.scale.y=Math.max(.001,rise*fall);roots.visible=rootAge<4;
-            if(!rootHit&&rootAge>=.22){rootHit=true;const q=playerGroup.position;if(Math.hypot(q.x-rootTarget.x,q.z-rootTarget.z)<2.75&&Math.abs(q.y-rootTarget.y)<1.7&&window.playerLife?.targetable&&playerLife.immune<=0){playerLife.hitMonster(ROOT_DAMAGE,'guardian',{special:true});if(health>0&&playerGroup.position.distanceTo(rootTarget)<3){rootTimer=ROOT_SECONDS;rootAnchor.copy(playerGroup.position);window.crystalWings?.stopFlight();window.heroMotion?.stop();keys.jump=false;keys.swimUp=false;}}}}
-        if(pending){pending.remaining-=dt;if(pending.remaining<=0){const hero=pending.hero;pending=null;playerAttack(hero);}}
+            if(!rootHit&&rootAge>=.22){rootHit=true;const q=playerGroup.position;if(Math.hypot(q.x-rootTarget.x,q.z-rootTarget.z)<2.75&&Math.abs(q.y-rootTarget.y)<1.7&&window.playerLife?.targetable&&playerLife.immune<=0){playerLife.hitMonster(ROOT_DAMAGE,'guardian',{special:true,counter:n=>hit(n,true)});if(health>0&&playerGroup.position.distanceTo(rootTarget)<3){rootTimer=ROOT_SECONDS;rootAnchor.copy(playerGroup.position);window.crystalWings?.stopFlight();window.heroMotion?.stop();keys.jump=false;keys.swimUp=false;}}}}
         const near=ancientGrove.contains(playerGroup.position.x,playerGroup.position.z)&&distance()<27&&Math.abs(playerGroup.position.y-p.y)<12,far=distance()>38||!ancientGrove.contains(playerGroup.position.x,playerGroup.position.z);
         if(health>0){
             if(state==='tree'&&near)wake();
@@ -59,7 +70,7 @@ async function installForestGuardian(){
                 if(!rootCooldown&&rootTimer===0){beginRoots();rootCooldown=10;}
                 else if(cooldown===0&&distance()<7&&Math.abs(playerGroup.position.y-p.y)<4&&clearHand()){state='windup';timer=0;target.copy(playerGroup.position);marker.position.copy(target).y+=.06;marker.visible=true;}
             }
-            if(state==='windup'&&timer>=.9){sound('attack');if(playerGroup.position.distanceTo(target)<3.2&&distance()<8&&clearHand())playerLife.hitMonster(MELEE_DAMAGE,'guardian');if(health>0&&state==='windup'){state='recover';timer=0;}cooldown=2.6;marker.visible=false;}
+            if(state==='windup'&&timer>=.9){sound('attack');if(playerGroup.position.distanceTo(target)<3.2&&distance()<8&&clearHand())playerLife.hitMonster(MELEE_DAMAGE,'guardian',{counter:n=>hit(n,true)});if(health>0&&state==='windup'){state='recover';timer=0;}cooldown=2.6;marker.visible=false;}
             if(state==='recover'&&timer>=.55){state='awake';timer=0;}
             if(state==='rootcast'&&timer>=1.25){rootWarning.visible=false;rootAge=0;roots.position.copy(rootTarget);roots.visible=true;roots.scale.y=.001;state='rootrecover';timer=0;}
             if(state==='rootrecover'&&timer>=.6){state='awake';timer=0;}

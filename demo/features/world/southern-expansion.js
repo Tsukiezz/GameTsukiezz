@@ -8,6 +8,7 @@ async function installSouthernExpansion(){
     const contains=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>=oldHalf-.001||connector(x,z);
     const antarctic=(x,z)=>z>1320&&Math.abs(x)<2780;
     const smooth=THREE.MathUtils.smoothstep;
+    const snowAt=(_x,z)=>smooth(z,1450,1750);
     // The old channel ends at the old southern edge. Its exact water elevation
     // anchors all downstream channels, so boats do not hit a vertical water seam.
     const oldSegments=riverRealm.data.segments,ends=oldSegments.flatMap(s=>[s.a,s.b]),mouth=ends.reduce((a,b)=>b[2]>a[2]?b:a),waterY=mouth[1];
@@ -15,7 +16,24 @@ async function installSouthernExpansion(){
     for(const z of [-2800,-2300,-1800,1500,1950,2450,2950]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();paths.push(Array.from({length:13},(_,i)=>[-3000+i*500,z+Math.sin(i*.9+z*.003)*65]));}
     for(const x of [-2900,-2400,-1900,1900,2400,2900]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();paths.push(Array.from({length:13},(_,i)=>[x+Math.sin(i*.8+x*.003)*60,-3000+i*500]));}
     const segments=[],cells=new Map(),wetTriangles=new Set(),cell=128;
-    for(const [pathId,nodes] of paths.entries()){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const curve=new THREE.CatmullRomCurve3(nodes.map(([x,z])=>new THREE.Vector3(x,waterY,z)),false,'centripetal'),count=Math.ceil(curve.getLength()/24),points=curve.getPoints(count);for(let i=0;i<points.length-1;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const a=points[i],b=points[i+1],s={a,b,pathId,width:22+4*Math.sin(pathId*1.7)+2*Math.sin(i*.18+pathId)};const id=segments.push(s)-1;for(let x=Math.floor((Math.min(a.x,b.x)-100)/cell);x<=Math.floor((Math.max(a.x,b.x)+100)/cell);x++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let z=Math.floor((Math.min(a.z,b.z)-100)/cell);z<=Math.floor((Math.max(a.z,b.z)+100)/cell);z++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const key=x+','+z;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(id);}}}}
+    async function addChannel(nodes,pathId,baseWidth=null,kind='river'){
+        const curve=new THREE.CatmullRomCurve3(nodes.map(([x,z])=>new THREE.Vector3(x,waterY,z)),false,'centripetal');
+        const points=curve.getPoints(Math.ceil(curve.getLength()/24));
+        for(let i=0;i<points.length-1;i++){
+            if(gameBoot.shouldYield())await gameBoot.yield();
+            const a=points[i],b=points[i+1],t=i/(points.length-2);
+            const width=Array.isArray(baseWidth)?THREE.MathUtils.lerp(baseWidth[0],baseWidth[1],t):
+                (baseWidth??22+4*Math.sin(pathId*1.7))+2*Math.sin(i*.18+pathId);
+            const s={a,b,pathId,width,kind},id=segments.push(s)-1,padding=baseWidth===null?100:width+90;
+            for(let x=Math.floor((Math.min(a.x,b.x)-padding)/cell);x<=Math.floor((Math.max(a.x,b.x)+padding)/cell);x++)
+                for(let z=Math.floor((Math.min(a.z,b.z)-padding)/cell);z<=Math.floor((Math.max(a.z,b.z)+padding)/cell);z++){
+                    const key=x+','+z;
+                    if(!cells.has(key))cells.set(key,[]);
+                    cells.get(key).push(id);
+                }
+        }
+    }
+    for(const [pathId,nodes] of paths.entries())await addChannel(nodes,pathId);
     function nearest(x,z){let best=null;for(const i of cells.get(Math.floor(x/cell)+','+Math.floor(z/cell))||[]){const s=segments[i],dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,t=THREE.MathUtils.clamp(((x-s.a.x)*dx+(z-s.a.z)*dz)/(dx*dx+dz*dz),0,1),distance=Math.hypot(x-s.a.x-t*dx,z-s.a.z-t*dz);if(!best||distance-s.width<best.distance-best.width)best={...s,distance};}return best;}
     const lake={x:1100,z:2600,rx:320,rz:230,y:waterY};
     function waterAt(x,z){const sample=locateCell(x,z);if(!sample||!wetTriangles.has(sample.key)||Math.max(Math.abs(x),Math.abs(z))<oldHalf&&z<mouth[2]-.02)return null;const bottom=height(x,z);return Number.isFinite(bottom)&&bottom<waterY-.025?{y:waterY,bottom,kind:'southern-river'}:null;}
@@ -35,7 +53,7 @@ async function installSouthernExpansion(){
     }
     for(const mesh of [ground,terrainContinuity.terrain,riverRealm.terrain]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();mesh.updateWorldMatrix(true,false);const p=mesh.geometry.attributes.position,inverse=mesh.matrixWorld.clone().invert();for(let i=0;i<p.count;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const v=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);if(!connector(v.x,v.z))continue;v.y=Math.min(v.y,raw(v.x,v.z)-.04);v.applyMatrix4(inverse);p.setXYZ(i,v.x,v.y,v.z);}p.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();}
     const vertices=[],colors=[],indices=[],heights=[],visibleCells=new Set(),moon=new THREE.Color(0x656971),snow=new THREE.Color(0xc0d8dd);
-    for(let j=0;j<=n;j++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let i=0;i<=n;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const x=-half+i*step,z=-half+j*step,y=raw(x,z),c=moon.clone().lerp(snow,smooth(z,1450,1750));vertices.push(x,y,z);heights.push(y);const shade=.94+.06*Math.sin(x*.02+z*.03);colors.push(c.r*shade,c.g*shade,c.b*shade);}}
+    for(let j=0;j<=n;j++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let i=0;i<=n;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const x=-half+i*step,z=-half+j*step,y=raw(x,z),c=moon.clone().lerp(snow,snowAt(x,z));vertices.push(x,y,z);heights.push(y);const shade=.94+.06*Math.sin(x*.02+z*.03);colors.push(c.r*shade,c.g*shade,c.b*shade);}}
     for(let j=0;j<n;j++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(let i=0;i<n;i++){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const x=-half+(i+.5)*step,z=-half+(j+.5)*step;if(Math.abs(x)<oldHalf&&Math.abs(z)<oldHalf&&!connector(x,z))continue;const a=j*(n+1)+i;visibleCells.add(j*n+i);indices.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2);}}
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setIndex(indices);geometry.computeVertexNormals();const terrain=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}));terrain.name='SouthernContinuousTerrain';group.add(terrain);
     function locateCell(x,z){if(Math.abs(x)>half+.001||Math.abs(z)>half+.001)return null;const u=THREE.MathUtils.clamp((x+half)/step,0,n-.0000001),v=THREE.MathUtils.clamp((z+half)/step,0,n-.0000001);let i=Math.floor(u),j=Math.floor(v);if(!visibleCells.has(j*n+i)){const valid=[[i-1,j],[i,j-1],[i-1,j-1]].find(([a,b])=>a>=0&&b>=0&&visibleCells.has(b*n+a)&&u-a<=1.000001&&v-b<=1.000001);if(!valid)return null;[i,j]=valid;}const fx=THREE.MathUtils.clamp(u-i,0,1),fz=THREE.MathUtils.clamp(v-j,0,1);return {i,j,fx,fz,key:(j*n+i)*2+(fx+fz<=1?0:1)};}
@@ -56,5 +74,5 @@ async function installSouthernExpansion(){
     }
     rebuildWater();
     EXPANDED_REALM_DATA.bound=half-32;EXPANDED_REALM_DATA.mapSpan=size;
-    window.worldExpansion={drawMinimap(ctx,cx,cy,scale){window.westernHighlands?.drawMinimap(ctx,cx,cy,scale);ctx.save();ctx.strokeStyle='#5e9fb7';ctx.lineWidth=1.3;ctx.beginPath();for(const s of segments){ctx.moveTo(cx+s.a.x*scale,cy+s.a.z*scale);ctx.lineTo(cx+s.b.x*scale,cy+s.b.z*scale);}ctx.stroke();ctx.fillStyle='#88c8df';ctx.beginPath();ctx.ellipse(cx+lake.x*scale,cy+lake.z*scale,lake.rx*scale,lake.rz*scale,0,0,Math.PI*2);ctx.fill();ctx.restore();},highlands,group,terrain,water,waterMaterial,rebuildWater,waterBoundary,waterRegion,wetTriangles,locateCell,waterY,segments,paths,lake,size,half,step,contains,antarctic,height,raw,waterAt,nearest,oldHalf};
+    window.worldExpansion={drawMinimap(ctx,cx,cy,scale){window.westernHighlands?.drawMinimap(ctx,cx,cy,scale);ctx.save();ctx.strokeStyle='#5e9fb7';ctx.lineWidth=1.3;ctx.beginPath();for(const s of segments){if(s.kind==='strait')continue;ctx.moveTo(cx+s.a.x*scale,cy+s.a.z*scale);ctx.lineTo(cx+s.b.x*scale,cy+s.b.z*scale);}ctx.stroke();ctx.fillStyle='#88c8df';ctx.beginPath();ctx.ellipse(cx+lake.x*scale,cy+lake.z*scale,lake.rx*scale,lake.rz*scale,0,0,Math.PI*2);ctx.fill();ctx.restore();},highlands,group,terrain,water,waterMaterial,rebuildWater,waterBoundary,waterRegion,wetTriangles,locateCell,waterY,segments,paths,lake,size,half,step,contains,antarctic,snowAt,height,raw,waterAt,nearest,oldHalf,addChannel};
 }

@@ -19,12 +19,12 @@ async function installSolarFlashlight(){
     function equip(value=!equipped){if(!owned||!gameState.isPlaying)return false;equipped=Boolean(value);enabled=equipped;save();render();update();return true;}
     function toggle(){if(!active()||!equipped)return false;enabled=!enabled;save();render();update();return true;}
     function nearby(p){return !owned&&p.distanceTo(item.pos)<=item.radius?item:null;}
-    function interact(target){if(target!==item)return false;if(!active()||!nearby(playerGroup.position))return true;owned=true;save();render();sfx.pickup();showNotification(tr('Đã nhặt Đèn Pin Mặt Trời! Nhấn I để trang bị, L để bật/tắt.','Solar Flashlight acquired! I to equip, L to toggle.'));return true;}
+    function interact(target){if(target!==item)return false;if(!active()||!nearby(playerGroup.position))return true;owned=true;save();render();sfx.pickup();return true;}
     let initialized=false;const previousHand=new THREE.Vector3(),forward=new THREE.Vector3(0,0,-1);
     held.scale.setScalar(.48);
-    function update(dt){window.heroMotion?.environment();const on=gameState.isPlaying&&equipped&&enabled;light.visible=on;held.visible=gameState.isPlaying&&equipped&&(!window.evilCavern?.inside()||on);
-        renderer.shadowMap.enabled=Boolean(graphicsProfiles[currentProfileKey].shadows||((on||(gameState.isPlaying&&window.templeSupplies?.visionActive))&&(window.evilCavern?.inside()||window.undergroundNetwork?.inside())));if(!held.visible){initialized=false;return;}
-        const direction=camera.getWorldDirection(new THREE.Vector3()),hand=window.heroMotion?.hand('left',new THREE.Vector3(-.12,0,.6)),origin=hand?.position||playerGroup.position.clone().add(new THREE.Vector3(-.2,.4,0));
+    function update(dt){window.heroMotion?.environment();const on=gameState.isPlaying&&equipped&&enabled,first=window.explorationUpdate?.firstPerson;light.visible=on;held.visible=!first&&gameState.isPlaying&&equipped&&!window.inventoryWorkspace?.displayHeld&&(!window.weaponSystem||window.weaponSystem.mode==='normal')&&!window.gearSystem?.pickEquipped&&(!window.evilCavern?.inside()||on);
+        renderer.shadowMap.enabled=Boolean(graphicsProfiles[currentProfileKey].shadows||((on||(gameState.isPlaying&&window.templeSupplies?.visionActive))&&(window.evilCavern?.inside()||window.undergroundNetwork?.inside())));if(!held.visible&&!on){initialized=false;return;}
+        const direction=camera.getWorldDirection(new THREE.Vector3()),hand=window.heroMotion?.hand('right',new THREE.Vector3(0,.08,.12)),origin=first?camera.position.clone():hand?.position||playerGroup.position.clone().add(new THREE.Vector3(-.2,.4,0));
         const target=new THREE.Quaternion().setFromUnitVectors(forward,direction),snap=!initialized||dt===undefined||previousHand.distanceTo(origin)>3;
         if(snap)held.quaternion.copy(target);else held.quaternion.slerp(target,1-Math.exp(-18*Math.min(.1,dt)));
         held.position.copy(origin);previousHand.copy(origin);initialized=true;const aim=forward.clone().applyQuaternion(held.quaternion),muzzle=origin.clone().addScaledVector(aim,.18),head=playerGroup.position.clone().add(new THREE.Vector3(0,.45,0));

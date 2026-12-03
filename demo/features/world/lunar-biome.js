@@ -32,6 +32,7 @@ async function installLunarBiome(){
         if(window.mangroveRealm?.contains(x,z))return false;
         if(window.volcanicValley?.contains(x,z))return false;
         if(window.riverRealm?.waterAt(x,z)||window.riverRealm?.mountainContains(x,z))return false;
+        if(window.whiteSea?.waterAt(x,z))return false;
         if(window.bachKhuyet?.contains(x,z))return false;
         if(Math.abs(x)>extent||Math.abs(z)>extent||Math.hypot(x,z)<24)return false;
         if(x>-142&&x< -78&&z>85&&z<153)return false;

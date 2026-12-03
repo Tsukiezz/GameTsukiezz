@@ -10,30 +10,32 @@
     const start=playerGroup.position.clone();
     for(const id of Object.keys(skins.catalog))selectHero(id);
     selectHero('hamster');
-    check('All skins use 250 HP and a 1.8x vertical visual and collider scale',gameState.health===250&&gameState.maxHealth===250&&near(playerGroup.scale.y,.36)&&near(playerGroup.scale.x,.2)&&near(PLAYER_HEIGHT,1.17));
+    check('All skins use 250 HP and a uniform visual scale with the shared collider',gameState.health===250&&gameState.maxHealth===250&&playerGroup.scale.toArray().every(n=>near(n,.36))&&near(PLAYER_HEIGHT,1.17));
     try{
         selectArmor('iron');Math.random=()=>.99;
         playerLife.hitMonster(40,'wolf');
-        check('A regular monster hit gains 50% damage and only wears equipped armor',gameState.health===250&&near(gameState.armor,140)&&near(gearSystem.durability.iron,2450));
+        check('A regular monster hit gains 50% damage and incurs reduced armor wear',gameState.health===250&&near(gameState.armor,170)&&near(gearSystem.durability.iron,2975));
         selectArmor('rage');
         playerLife.hitMonster(100,'wolf',{special:true});
-        check('Special hits split 150 damage into 45 HP and 105 armor',near(gameState.health,205)&&near(gameState.armor,395)&&near(gearSystem.durability.rage,2765)&&rageArmor.active);
+        check('Special hits split damage and incur half the armor wear',near(gameState.health,205)&&near(gameState.armor,447.5)&&near(gearSystem.durability.rage,3132.5)&&rageArmor.active);
         technologyCraft.equip('rage',false);
         check('Unequipped armor has no shield or HUD bar',gameState.armor===0&&gameState.maxArmor===0&&armorRow.hidden);
         technologyCraft.equip('rage',true);
-        check('Re-equipping preserves wear and restores the same shield',near(gameState.armor,395)&&!armorRow.hidden);
+        check('Re-equipping preserves wear and restores the same shield',near(gameState.armor,447.5)&&!armorRow.hidden);
         Math.random=()=>0;
         playerLife.hitMonster(40,'wolf');
-        check('A critical melee hit also splits damage 30/70',near(gameState.health,187)&&near(gameState.armor,353));
-        gearSystem.wear('rage',gearSystem.durability.rage-70);
+        check('A critical melee hit also splits damage 30/70',near(gameState.health,187)&&near(gameState.armor,426.5));
+        gearSystem.wear('rage',(gearSystem.durability.rage-70)*2);
         playerLife.hitMonster(40,'wolf',{special:true});
-        check('Shield overflow reaches HP and broken armor stays repairable',near(gameState.health,137)&&gearSystem.durability.rage===0&&gearSystem.broken('rage')&&technologyCraft.state.rageOwned&&!technologyCraft.equip('rage',true)&&armorRow.hidden);
+        check('Shield overflow reaches HP while the remaining armor incurs half wear',near(gameState.health,137)&&near(gearSystem.durability.rage,35));
+        gearSystem.wear('rage',70);
+        check('Broken armor stays repairable',gearSystem.broken('rage')&&technologyCraft.state.rageOwned&&!technologyCraft.equip('rage',true)&&armorRow.hidden);
         const repair=gearSystem.repairItem;
         playerGroup.position.copy(repair.pos);openModal(gearSystem.modal.id);
-        monsterCamps.stock.iron=10;monsterCamps.stock.goldCoin=1;
+        monsterCamps.stock.iron=10;monsterCamps.stock.goldCoin=5;
         const repaired=gearSystem.repair('rage',1);
         close();technologyCraft.equip('rage',true);
-        check('Workshop repairs 10% for 10 iron and 1 coin, restoring 50 shield',repaired&&near(gameState.armor,50)&&gearSystem.durability.rage===350&&monsterCamps.stock.iron===0&&monsterCamps.stock.goldCoin===0);
+        check('Workshop repairs 10% for 10 iron and 5 coins, restoring 50 shield',repaired&&near(gameState.armor,50)&&gearSystem.durability.rage===350&&monsterCamps.stock.iron===0&&monsterCamps.stock.goldCoin===0);
         const deaths=playerLife.deaths;
         playerLife.hurt(500,false,'Kiểm thử hồi sinh');
         check('Respawn restores 250 HP without repairing armor',playerLife.deaths===deaths+1&&gameState.health===250&&near(gameState.armor,50)&&gearSystem.durability.rage===350);
@@ -53,7 +55,7 @@
         check('Camp monster still deals scaled damage in melee range',near(gameState.health,250-damage*1.5),{health:gameState.health,damage});
     }finally{Math.random=random;close();crystalWings.stopFlight();playerGroup.position.copy(start);gameState.health=gameState.maxHealth;playerLife.dismissDeath();}
 
-    check('Every rare stack uses a one-item backing-store cap', ['forestHeart','nakat','galacticLava','eternalEmber'].every(id=>monsterCamps.stock[id]===1&&!monsterCamps.add(id,50))&&santaGifts.engines===1&&!santaGifts.addEngines(50)&&['wings','flashlight','lavaSword','forestSword','ancientFragment','rage'].every(id=>giftCode.count(id)===1));
+    check('Unique items retain their caps and perpetual engines stack', ['forestHeart','nakat','galacticLava','eternalEmber'].every(id=>monsterCamps.stock[id]===1&&!monsterCamps.add(id,50))&&['wings','flashlight','lavaSword','forestSword','ancientFragment','rage'].every(id=>giftCode.count(id)===1)&&santaGifts.addEngines(50)&&santaGifts.engines>1);
     check('Rare Santa reward quantity is always one',santaGifts.rollLoot(()=>0).find(x=>x.type==='engine')?.quantity===1);
     return {checks};
 })()

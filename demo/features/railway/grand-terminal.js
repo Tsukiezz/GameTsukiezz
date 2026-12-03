@@ -68,7 +68,7 @@ async function installGrandTerminal(){
  // Labels remain short and spatial; the familiar R/E/C train controls remain.
  const ambience=installTerminalLife({root,rail:R,station:s,local,world});solids.push(...ambience.solids);surfaces.push(...ambience.solids);cameraObstacles.push(...ambience.decor,...ambience.screens.flatMap(s=>[s.mesh,s.back]));
  for(const x of [-18,18])stationAccessSign(root,x>0?'SÂN GA CHIỀU XUÔI':'SÂN GA CHIỀU NGƯỢC','R · Chờ tàu   |   E · Lên tàu',new THREE.Vector3(x,22,-54),Math.PI);
- const dispatch=installReserveDispatch({rail:R,station:s,reserves,root,world,cameraObstacles,solids});
+ const dispatch=installReserveDispatch({rail:R,station:s,reserves,root,world,cameraObstacles,solids,insideHall});
  const grid=new Map(),cell=12;
  for(const b of solids)for(let x=Math.floor(b.minX/cell);x<=Math.floor(b.maxX/cell);x++)for(let z=Math.floor(b.minZ/cell);z<=Math.floor(b.maxZ/cell);z++){const k=x+','+z;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b);}
  const inside=(x,z,pad=0)=>{const q=local(new THREE.Vector3(x,P.base,z));return Math.abs(q.x)<84+pad&&Math.abs(q.z)<99+pad;};
@@ -81,6 +81,7 @@ async function installGrandTerminal(){
  }
  function blocked(x,z,y,r=.35){if(!inside(x,z,4))return false;const q=local(new THREE.Vector3(x,y,z));for(const b of grid.get(Math.floor(q.x/cell)+','+Math.floor(q.z/cell))||[])if((!b.reserve||b.reserve.parked)&&!b.disabled&&q.y+PLAYER_HEIGHT>b.minY+.01&&q.y<b.maxY-.01&&q.x+r>b.minX&&q.x-r<b.maxX&&q.z+r>b.minZ&&q.z-r<b.maxZ)return true;return lifts.some(l=>l.blocked(x,z,y,r))||ambience.blocked(q.x,q.z,q.y,r);}
  function roofHeight(q){if(Math.abs(q.z)>91||Math.abs(q.x)>83)return null;let h=30;for(const [x,r,rise] of [[0,25,17],[-55,28,12],[55,28,12]]){const t=(q.x-x)/r;if(Math.abs(t)<=1)h=Math.max(h,30+rise*Math.sqrt(1-t*t));}return P.base+h;}
+ function insideHall(p){const q=local(p),roof=roofHeight(q);return roof!==null&&q.y>=-.3&&p.y<roof-.1;}
  function ceiling(x,z,a,b){if(!inside(x,z))return b;const q=local(new THREE.Vector3(x,a,z));let out=b;const roof=roofHeight(q);if(roof!==null){if(b>a&&a+PLAYER_HEIGHT<roof&&b+PLAYER_HEIGHT>=roof)out=Math.min(out,roof-PLAYER_HEIGHT-.04);if(b<a&&a>=roof&&b<roof)out=Math.max(out,roof+.04);}for(const box of grid.get(Math.floor(q.x/cell)+','+Math.floor(q.z/cell))||[]){if(box.disabled||box.reserve&&!box.reserve.parked||q.x<box.minX||q.x>box.maxX||q.z<box.minZ||q.z>box.maxZ)continue;const low=P.base+box.minY,high=P.base+box.maxY;if(b>a&&a+PLAYER_HEIGHT<=low+.02&&out+PLAYER_HEIGHT>low)out=Math.min(out,low-PLAYER_HEIGHT-.02);if(b<a&&a>=high-.02&&out<high)out=Math.max(out,high+.02);}return out;}
  function clipCamera(origin,desired){if(!inside(origin.x,origin.z,12))return desired;const d=desired.clone().sub(origin),len=d.length();if(len<.01)return desired;const ray=new THREE.Raycaster(origin,d.normalize(),.12,len),hit=ray.intersectObjects(cameraObstacles.filter(mesh=>mesh.visible),false)[0];return hit?origin.clone().addScaledVector(d,Math.max(.1,hit.distance-.15)):desired;}
  const lm=landmarksData.find(l=>l.id==='railway_'+P.stationIndex);if(lm){lm.name=TSUKIEZZ_TERMINAL_NAME;lm.x=s.platform.x;lm.z=s.platform.z;}

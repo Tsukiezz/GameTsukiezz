@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-03",
+  "environment": "Windows EXE / WebView2 / same local PC",
+  "beforeMs": 132212.10000002384,
+  "preparedRunsMs": [
+    54212.299999952316,
+    55849.89999997616
+  ],
+  "geometryHash": "6fb31c04cf4f77bb4bb00f6312a771bb35fffc0766f33d6cba1bf8b001f99ad3",
+  "bundle": "28cafc159eebefe30d20f018",
+  "checks": {
+    "publicHttpsSqlApi": 34,
+    "adminWebsite": 7,
+    "nativeGame": 46,
+    "exePackage": 23,
+    "legacySave": 14
+  },
+  "limitations": "Timings include test login and world preparation; actual results depend on hardware and network."
+}

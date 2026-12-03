@@ -1,3 +1,168 @@
+## 03/12 · Đăng nhập SQL Server, quản trị và mở game nhanh
+
+- Bản chơi ở `downloads/Tsuventure.exe`; nguồn quản trị ở `admin/`. Trang quản trị: https://tsuventure-admin.vercel.app. Máy hiện tại phục vụ API cổng 8890 qua HTTPS đã được chủ game chấp thuận. Chạy `admin/Start-Admin.cmd` khi khởi động lại máy. SQL Server dùng riêng DB `TsuventureAccounts`.
+- Tài khoản quản trị tạo ngẫu nhiên trong `.runtime/accounts/admin-credentials.txt`, không đưa lên GitHub. Mật khẩu băm scrypt, phiên HttpOnly, CSRF, phân quyền và bản lưu riêng có kiểm tra revision. Tiến trình cũ trên máy có nút nhập sau đăng nhập.
+- EXE chặn dựng thế giới trước đăng nhập. Kế hoạch đường sắt và thay đổi địa hình nằm trong `railway-plan.json.gz`, giữ tham chiếu chung và vector. Hash nguồn tự vô hiệu dữ liệu cũ khi refresh. Bản đầy đủ 132 giây, bản dựng sẵn khoảng 54–56 giây; hash tọa độ đường ray và ga khớp hoàn toàn.
+- API đã qua 34 kiểm tra trên HTTPS, trang quản trị qua 7 kiểm tra và bản EXE qua 46 kiểm tra. Không commit `.runtime`, mật khẩu, bản lưu hoặc cơ sở dữ liệu. Các hướng dẫn cũ bên dưới là lịch sử; dùng README mới cho đường dẫn chạy hiện tại.
+
+## 17/11 · Mạng mỏ toàn bản đồ, sinh vật mùa đông và sảnh xe lửa
+
+- Mạng mỏ có 23 cửa vào và nối 225 nút dưới bản đồ 9.504 m, gồm các nhánh mới quanh Biển Trắng. Hình học đá dựng theo từng phần gần người chơi. Cửa mỏ lấy vật liệu chung trực tiếp qua `undergroundNetwork.stoneMaterial`.
+- Mạch khoáng mọc dọc vách. Cầm Cuốc Sắt và nhấn E để đào, sau đó mạch mọc lại ở chỗ khác. Rương mỏ chứa tiếp tế và không cấp quặng thô. Balo giữ các quặng đã sở hữu.
+- Quái hồi sinh sau một giờ, không hiện bộ đếm. Thần Rừng, Chúa Sâu Răng, bãi quái và giải đấu ghi nhận thưởng lần đầu trong dữ liệu lưu. Sau khi hoàn thành đủ năm cấp, đấu trường có thể bắt đầu vòng đấu lại.
+- Hổ răng kiếm cao 8,4 m, Sói Tốc Độ cao 6 m. Mẫu của hai quái, ông già Noel và tuần lộc nằm trong `LunarCreatureStudio.blend`. Xuất bằng `blender --background --python tools/build_creature_studio.py -- --winter-wildlife`.
+- Sảnh xe lửa dùng `lunar-express.webp`, hiển thị trước khi thế giới dựng xong và nhận lệnh Chơi trong lúc tải. Bản EXE dùng gói `109359b9dcf9f0c79e4c7c52`.
+
+## 17/11 · Mái lối xuống Hang Tà Thần và tạo hình quái bãi
+
+- Lối xuống dùng mái đá có va chạm chạy từ vòm cửa tới phần hầm ngầm, che khoảng hở nhìn thấy từ trên cao. Cầu thang giữ đường xuống liên tục. Phần mái và vách nằm trong `demo/features/cavern/evil-cavern.js`.
+- Bốn mẫu chú lùn, rô bốt, sói và thỏ có tổ hợp chi tiết và khớp riêng trong `Assets/Art/Blender/Creatures/LunarCreatureStudio.blend`. Xuất riêng bốn mẫu bằng `blender --background --python tools/build_creature_studio.py -- --camps-only`. Thư viện dựng ảnh từ cùng mẫu đang chơi.
+- Dọn xong bãi nhận ngẫu nhiên 1–5 xu, nhận đúng một lần và có thêm một quà nhặt tại bãi. Gói Windows hiện tại là `3ac870b6b5ee2e2e9a9cdd07`. Kiểm tra chức năng tại `tools/tests/camp_redesign_and_cave.browser.js`.
+
+## Tỉ lệ cẳng tay góc nhìn thứ nhất (13/11/2026)
+
+## 17/11 · Kiếm hiếm, thương nhân, lò nung và thư viện
+
+- Mở `Tsuventure.exe` ở thư mục gốc để chơi. Bản web chạy bằng `python tools/serve_game.py --port 8883` và mở `http://127.0.0.1:8883/`.
+- Chuột phải thi triển kỹ năng kiếm đang cầm. F vẫn điều khiển bay. Mỗi kiếm có ảnh, màu và âm chém riêng. Thanh nộ ẩn khi đổi sang vật phẩm khác.
+- Thương Nhân Hư Vô đưa ra bốn gói hàng với số lượng cố định. Mỗi gói đổi trọn một lần trong chuyến đó, dùng lại công thức giá theo cấp số cộng. Nguồn Blender ở `Assets/Art/Blender/Characters/VoidMerchantCaravan.blend`, xuất bằng `tools/characters/build_void_caravan.py`.
+- Lò nung hiển thị ảnh và số lượng các quặng thô hiện có, kèm số lượng trong lò ở danh sách chọn. Thư viện có danh mục, tìm kiếm, lọc mục đã khám phá và khung chi tiết riêng.
+- Khi Trăng Máu, đòn chém và kỹ năng đánh lại được sinh vật chủ động tấn công. Cửa Hang Tà Thần cắt nền theo kích thước cầu thang, giữ mái ở đoạn hầm thấp hơn. Bờ hồ Nguyệt Ảnh có dải đất chắn quanh mép và giữ điểm nối cùng cao độ với sông.
+- Gói Windows `657e9af1cb3b5806367e2f01` qua 59 kiểm tra trên EXE và 23 kiểm tra đóng gói. Bài kiểm thử ở `tools/tests/relics_caravan_polish.browser.js`, ảnh bờ hồ, vòm hang, tay cầm kiếm và thư viện ở `.runtime/relic-caravan-release/`.
+
+
+## 16/11 · Thương Nhân Hư Vô, kiếm hiếm và Trăng Máu
+
+- Chạy bản Windows bằng `Tsuventure.exe`, hoặc `python tools/serve_game.py --port 8883` rồi mở `http://127.0.0.1:8883/`. Lưu Windows và bản thử dùng hồ sơ riêng.
+- `void-merchant.js` quản lý thương nhân, kỹ năng ba kiếm và tiếng tàu. Mỗi lần tìm thương nhân trên đất khô có xác suất 50%. Thương nhân rời khi người chơi cách quá 110 m, lần sau sinh bảng hàng mới. Bốn món không trùng, 10% có đèn thần, giá đèn cố định 3.000 xu và chỉ nhận một lần qua chính thương nhân. Các mặt hàng thường dùng giá gốc theo yêu cầu và công sai 0–2 xu trên mỗi đơn vị tiếp theo.
+- Ba kiếm hiếm dùng sát thương cơ bản chung, riêng Kiếm Rừng Xanh giữ hút máu và Kiếm Dung Nham giữ hiệu ứng chém liên tiếp. Nộ bắt đầu từ 0 và tăng theo số sát thương gây ra. F ở 100 nộ dùng kỹ năng. Kiếm Thời Gian ngưng đọng 5 giây trong 15 m, Dung Nham tạo vũng 5 giây và Rừng Xanh gọi rễ trong 8 m.
+- Trăng Máu kéo dài 180 giây, chiếm 5% trong những lần chọn được thời tiết đặc biệt. Bãi quái truy đuổi từ xa hơn, được bắn khi có tầm nhìn. Thông báo nhặt đồ hiện ảnh và số lượng ở góc dưới trái. Balo ưu tiên xếp đồ hiếm lên đầu mỗi mục.
+- Nguồn mẫu Blender dùng trong game là `Assets/Art/Blender/Environments/TsuventureIcePalace.blend`, cập nhật qua `tools/build_ice_palace.py`. Đi tàu vẫn có thể chuyển sân ga tại các cầu đổi chiều hiện có. Đã bỏ thang máy nối chân núi với sân ga trên dãy núi.
+- Mỗi 10% độ bền tốn 5 xu và nguyên liệu cũ. Một can cần 5 dầu hỏa. Mã Tsukiezz bản 8 có cả Cây Đèn Thần và Thanh Kiếm Thời Gian.
+- Bản Windows hiện tại dùng gói `b7b0f8db83bd828e5cbc416b`. Bài kiểm thử riêng nằm tại `tools/tests/void_merchant_relics.browser.js` và chạy với `tools/desktop/verify_native.js` qua biến môi trường `NATIVE_VERIFY_SCRIPT`. Bản đóng gói qua 23 phép kiểm tra và bản EXE qua 64 phép kiểm tra WebView2. Xem ảnh tay trống và tay cầm kiếm trong `.runtime/void-relics-hands/`.
+
+
+- Cuộn chuột để vào góc nhìn thứ nhất. Cẳng tay giờ có phần cơ nở, cổ tay thuôn và lòng bàn tay có đệm ngón cái. Hạ tay trống xuống một chút để cẳng tay chiếm ít màn hình hơn.
+- Robot dùng vỏ cẳng tay cơ khí. Bốn skin còn lại có bề ngang, độ thuôn và viền cổ tay riêng. Mã dựng hình và tư thế nằm trong `demo/features/characters/hero-motion.js`.
+- Gói `6a2d4270f7b90046584f2d2a` qua 51 kiểm tra trên EXE và 23 kiểm tra đóng gói. Ảnh năm skin ở `.runtime/hero-collection/forearm-shapes/`.
+
+## Tư thế tay góc nhìn thứ nhất (13/11/2026)
+
+- Mở `Tsuventure.exe`, bấm **CHƠI**, rồi cuộn chuột sang góc nhìn thứ nhất. Khi tay trống, hai bàn tay nâng lên, lòng bàn tay hướng về người chơi và các ngón xòe nhẹ.
+- Năm skin có chiều rộng lòng bàn tay, tỉ lệ ngón và chi tiết riêng. Ninja có dải quấn, Robot có đốt cơ khí, Chiến Binh Rồng có vảy và móng, Tề Thiên có ấn vàng, Nữ Hoàng có hoa văn vỏ sò và ngọc.
+- Mã tư thế và vật liệu ở `demo/features/characters/hero-motion.js`. Kiểm thử ở `tools/tests/first_person_hands.browser.js`.
+- Gói `19edb0a38c0a7801458fbf17` qua 46 kiểm tra trên EXE và 23 kiểm tra đóng gói. Đã chụp cả năm skin, kiểm tra tư thế nắm kiếm và điểm bám trên vô lăng. Ảnh và báo cáo ở `.runtime/hero-collection/raised-hands-final/`.
+
+## Thác Nguyệt Tuyền, ray và kéo thả ô dùng nhanh (13/11/2026)
+
+- Mở `Tsuventure.exe`, đợi sảnh rồi bấm **CHƠI**. Cuộn chuột đổi góc nhìn **4 / 1**. Bấm **1–7** để cầm món trong ô. Bấm **E** để ăn, dùng thuốc hoặc bật/tắt đèn đang cầm. Bấm lại cùng số để cất món.
+- Bấm **I** để mở Balo, kéo món từ mục Vật phẩm hoặc Trang bị vào một trong bảy ô. Có thể chọn món rồi bấm ô để gán. Bấm **×** để gỡ liên kết. Cấu hình ô được lưu cùng tiến trình.
+- Hai thanh ray bám theo từng đoạn chuyển động của tuyến, gồm cả điểm nối vòng. Thác Nguyệt Tuyền có màn nước cong, dòng bọt chảy và sương ở ba cao độ. Núi Bạch Khuyết dùng đá vôi ở mặt núi và lớp chuyển tiếp chân núi. Bia Đá Thì Thầm và các điểm chỉ ngắm cảnh đã bỏ tương tác E.
+- Đã dọn ba thư mục đệm Python và một bản sao lưu Blender tự sinh. Giữ nguồn Blender, công cụ dựng, bản lưu và báo cáo kiểm thử.
+- Gói `7df7d59a7c96efb0f88ceb22` qua 53 kiểm tra trên EXE và 23 kiểm tra đóng gói. Kiểm tra đủ 154.969 đoạn ray theo tuyến chính, gồm điểm nối vòng. Ảnh và báo cáo ở `.runtime/ice-palace/quick-waterfall-final/`.
+
+## Góc nhìn 4 và 1, Balo và giáp (12/11/2026)
+
+- Mở `Tsuventure.exe`, đợi sảnh rồi bấm **CHƠI**. Cuộn chuột hoặc nhấn **1** để đổi góc 4 / 1 khi đi bộ hoặc lái xe. Nhấn **F** khi ngồi trong xe để nạp một can dầu hỏa.
+- Balo có 7 ô dùng nhanh. Chọn món, chọn số ô, bấm **Gán**, rồi bấm ô ở mép dưới hoặc dùng **Alt+1…7**. Danh sách và khung chi tiết cuộn riêng. Mảnh Vỡ Cổ Đại nằm trong **Vật phẩm**. Hạt Đậu Thần và Mảnh Hư Không dùng khung hiếm.
+- Bàn chế tạo nhận **1 Mảnh Vỡ Cổ Đại + 40 sắt + 100 silicon** cho Giáp Huyền Thoại, hoặc **1 Thiên thạch Sukas** cho Giáp Titan. Cả hai có 500 giáp và sửa được tại bàn sửa chữa. Huyền Thoại trả 30% sát thương của đòn trúng vào kẻ gây đòn. Titan giữ ôxy và bơi nhanh khi mặc.
+- Núi Bạch Khuyết có đá vôi và kho báu Sukas trên đỉnh. Khoáng sản riêng của Bạch Khuyết và Hợp kim thu hồi đã rời khỏi hệ thống vật phẩm. Mẫu quặng thô dưới mỏ có lớp đá bọc và biểu tượng riêng. Tám phòng Cung Điện Băng có nội thất theo công năng.
+- Xuất lại mẫu giáp bằng `E:/blender.exe -b --python tools/characters/build_tsuv_hero_collection.py -- --new-armors --icons`. Dùng `tools/build_ice_palace.py` cho nội thất, quặng thô và Sukas, `tools/build_bach_khuyet.py` cho Núi Bạch Khuyết.
+- Gói `3b7b3c21dd3c3200c50ad3e4` đã qua 61 kiểm tra trên EXE và 23 kiểm tra đóng gói. Kịch bản `tools/tests/armor_hotbar.browser.js` xác nhận chế tạo, phản kích 30%, lặn với Titan, nạp dầu bằng F và giữ ô dùng nhanh khi mở lại game. Báo cáo và ảnh ở `.runtime/ice-palace/armor-hotbar-verified/`.
+
+## Buồng lái, đảo sa mạc, Cung Điện Băng và lối xuống mỏ (12/11/2026)
+
+- Mở `Tsuventure.exe` ở gốc dự án, chờ tới sảnh rồi bấm **CHƠI**. Trong **Balo → Trang bị**, đặt Xe Mặt Trăng lên nền khô. Nhấn **E** để vào ghế trái, **1** để xem hai tay xoay theo vô lăng, **Space** để phanh. Bấm **Thu gọn vào Balo** khi đã dừng hoặc chọn cùng nút trong Balo khi đứng cạnh xe. Quãng đường còn lại được giữ khi thu xe.
+- **Eo Biển Tsukiezz** dài khoảng 4,2 km, uốn từ bờ bắc sang bờ đông và bao quanh đảo sa mạc rộng hơn. Hai tuyến ray và cầu đường bộ vẫn bắc qua eo. Mở **M** để xem bờ biển, các nhánh sông, hai đầu cầu và ga.
+- **Cung Điện Băng** dời 350 m về phía tây trong vùng tuyết để có đủ nền khô cho hai cánh, tám phòng và hai lối bên hông. Tàu chạy hai chiều qua **Ga Cung Điện Băng** và **Ga Vườn Băng**. Thánh điện giữ **Ngôi Sao Pha Lê** để chế tạo cánh. Bản lưu cũ tự bỏ mục Trái Tim Pha Lê khi tải.
+- **Hang Mỏ Liên Vùng** có miệng vào đi bộ và dốc xoắn nối vào mạng hang. Phần trần ở cuối dốc được khoét đúng chỗ dốc xuyên qua. **L** bật đèn pin nếu đã trang bị hoặc dùng Thuốc Tiên Minh Quang để nhìn trong hang.
+- Nguồn Blender ở `Assets/Art/Blender/Environments/TsuventureLunarIndustry.blend` và `Assets/Art/Blender/Environments/TsuventureIcePalace.blend`. Xuất lại bằng `E:/blender.exe -b --python tools/build_lunar_industry.py` hoặc `E:/blender.exe -b --python tools/build_ice_palace.py`. Sau khi chỉnh dữ liệu game, chạy `python tools/refresh_web_assets.py`, `python tools/desktop/build_exe.py` và `python tools/desktop/verify_exe.py`.
+- Gói `c915f420f853543fa662b031` đã qua 109 kiểm tra trên EXE và 23 kiểm tra đóng gói. Đã đi bộ hết 15 đường dốc mỏ, vào tám phòng cung điện, lái xe qua eo biển, kiểm tra hai hướng tàu và mở lại bản lưu. Báo cáo và ảnh kiểm tra nằm trong `.runtime/ice-palace/cockpit-release/`.
+
+## Cung Điện Băng, eo biển và lò nung (12/11/2026)
+
+- Mở `Tsuventure.exe`, bấm **CHƠI** rồi chọn **Địa điểm → Cung Điện Băng**. Đi qua sân hoa tuyết và cổng lớn đến thánh điện, nhấn **E** để lấy Ngôi Sao Pha Lê và Trái Tim Pha Lê. Ở Trụ Sở Công Nghệ, chế tạo Đôi Cánh Pha Lê bằng **1 Ngôi Sao Pha Lê và 500 kim cương tinh luyện**. Bản lưu đã sở hữu cánh vẫn sử dụng được.
+- Lò Nung Không Gian rộng khoảng 10,4 m. Chọn số lượng rồi **Bỏ quặng từ Balo vào lò** trước khi bắt đầu nung. Ngăn nạp lưu cùng nhiên liệu và mẻ đang chạy. Có thể lấy quặng chưa nung ra.
+- Bản đồ **M** có lớp công trình bật mặc định, hình mái nhà, tháp, đấu trường, kim tự tháp và cầu. Rê chuột để xem tên. Eo Biển Tsukiezz dài khoảng 3,9 km, rộng khoảng 362–448 m, có hai cửa biển, hai nhánh sông nối vào, ray hai chiều và cầu treo đường bộ.
+- Mã **Tsukiezz** dùng lần nữa sau bản cập nhật. Xe, cánh và bảo vật duy nhất cấp một bản. Các kho vật phẩm cộng dồn được bổ sung đến 9.999. Mã cấp huân chương qua kho đồ và giữ cấp đối thủ đang đấu.
+- Nguồn Blender là `Assets/Art/Blender/Environments/TsuventureIcePalace.blend`. Chạy `E:/blender.exe -b --python tools/build_ice_palace.py` để xuất lại. Ảnh kiểm tra ở `.runtime/ice-palace/`. Hai biểu tượng kho báu đang dùng `demo/features/inventory/assets/blender/crystal_star.png` và `crystal_heart.png`.
+- Đã dọn 11 hồ sơ chạy thử Windows và 8 bộ đệm gói cũ trong `.runtime/native-desktop/checks/`.
+- Gói Windows `db08c8b18b296cc4721cec09` qua 96 kiểm tra trong EXE và 23 kiểm tra đóng gói. Đã đi bộ vào thánh điện, lấy và dùng bảo vật, lái xe qua cầu eo biển từ bờ này sang bờ kia và kiểm tra bản lưu khi mở lại game. Báo cáo và ảnh ở `.runtime/ice-palace/verified/`.
+
+## Nhiên liệu Xe Mặt Trăng (11/11/2026)
+
+- Tại Lò Nung Không Gian, **1 quặng dầu → 1 dầu hỏa** sau 20 giây. Ở bàn chế tạo, **1 dầu hỏa → 1 Can Dầu Hỏa**. Dầu tinh luyện có sẵn trong bản lưu được nhận dưới tên dầu hỏa.
+- Xe mới và xe từ bản lưu chưa từng nạp can đều bắt đầu với bình trống. Đặt xe rồi chọn can ở **Balo → Vật phẩm** để nạp khi đứng gần, hoặc dùng nút **Nạp 1 can** khi ngồi lái. Mỗi can thêm **500 km**. Quãng đường còn lại được tính theo di chuyển thực trên mặt bản đồ và lưu khi đóng game hoặc thu xe.
+- Biểu tượng can dầu dựng từ `tools/build_lunar_industry.py`, nguồn trong `Assets/Art/Blender/Environments/TsuventureLunarIndustry.blend`.
+- Gói Windows `9fd9391e34f68d9ea00cebae` qua 76 kiểm tra trong EXE và 23 kiểm tra đóng gói. Đã xác nhận nạp đúng 500.000 m mỗi can, dừng đúng lúc hết dầu, tiếp tục lái sau khi nạp và giữ nhiên liệu khi mở lại EXE. Kịch bản là `tools/tests/lunar_industry.browser.js`, báo cáo ở `.runtime/lunar-industry/fuel-final/report.json`.
+
+## Xe Mặt Trăng, Lò Nung Không Gian và sinh vật (11/11/2026)
+
+- Mở `Tsuventure.exe` ở gốc dự án, bấm **CHƠI** rồi vào **Địa điểm → Trụ Sở Công Nghệ**. Trong nhà có bàn chế tạo, bàn sửa chữa và Lò Nung Không Gian. Tới bảng điều khiển lò rồi nhấn **E**. Mỗi xu nạp 100 giây nung. Lắp một động cơ vĩnh cửu để cấp điện lâu dài.
+- Năm nguyên liệu trong Hang Mỏ Liên Vùng vào Balo ở dạng thô. Đào bằng **E**. Băng phiến, dầu, vàng, Krystal và kim cương cần lần lượt 10, 20, 25, 30 và 40 giây mỗi đơn vị. Lò có thể tạm dừng giữa mẻ khi hết nhiên liệu. Bản lưu cũ giữ kho khoáng vật ở dạng tinh luyện. Động cơ vĩnh cửu có thể tích trữ nhiều và mỗi hòm Noel có 5% cơ hội chứa một chiếc.
+- **Xe Mặt Trăng Mui Trần** cần **1.000 sắt, 50 kim cương tinh luyện và 1 động cơ vĩnh cửu**. Chọn xe trong **Balo → Trang bị** và đặt trên đất khô. Đến gần, nhấn **E** để lên hoặc xuống. **WASD** lái, **Shift** chạy nhanh, **Space** phanh. Cầu treo qua sông vùng mở rộng có mặt cầu rộng 7,6 m và đường dẫn thoải hơn. Cầu sông cũ tăng bề ngang 32%. Mức hao độ bền của trang bị giảm 50%.
+- Nguồn Blender của xe, lò và quặng dầu nằm ở `Assets/Art/Blender/Environments/TsuventureLunarIndustry.blend`. Lệnh xuất lại là `E:/blender.exe -b --python tools/build_lunar_industry.py`. Nguồn 33 sinh vật chỉnh lại nằm ở `Assets/Art/Blender/Creatures/LunarCreatureStudio.blend`. Lệnh xuất riêng động vật, thủy sinh và dơi là `E:/blender.exe -b --python tools/build_creature_studio.py -- --fauna-only`.
+- Gói Windows `a69bbc347ccb9c6c29e96fdf` qua 66 kiểm tra trong EXE và 23 kiểm tra đóng gói. Đã chạy xe qua một cầu treo và kiểm tra độ dốc, khoảng hở trên 64 cầu treo. Đã kiểm tra bề ngang 22 mặt cầu gỗ cũ. Chưa chạy thử xe qua các dốc dẫn cầu gỗ cũ. Đóng và mở lại EXE vẫn giữ xe, kho quặng và lò đã lắp động cơ.
+- Kịch bản kiểm thử là `tools/tests/lunar_industry.browser.js`. Báo cáo cuối ở `.runtime/lunar-industry/verified/report.json`. Ảnh mẫu Blender ở `.runtime/lunar-industry/`. Để build lại EXE, chạy `python tools/refresh_web_assets.py` rồi `python tools/desktop/build_exe.py`.
+
+## Năm mẫu nhân vật theo hình vẽ gốc (11/11/2026)
+
+- Mở `Tsuventure.exe` và chọn **Skin** để xem đủ năm concept. Mẫu trong game giữ các chi tiết nhận diện của bản vẽ, gồm mặt nạ dày và khăn hai dải của Ninja, kính hổ phách của Robot, sừng ngà và khiên của Rồng, lông trĩ và gậy của Tề Thiên, vương miện san hô và đinh ba của Nữ Hoàng.
+- Nguồn chỉnh sửa `Assets/Art/Blender/Characters/TsuventureHeroCollection.blend`. Chạy `E:/blender.exe -b --python tools/characters/build_tsuv_hero_collection.py -- --cast-only --cast-preview` để xuất riêng năm mẫu và xem ảnh trong `.runtime/hero-concept-match/`. Các bản vẽ dùng trên thẻ Skin nằm ở `demo/features/characters/assets/cast/concepts/`.
+- Mỗi mẫu dùng khoảng 12.800–18.200 tam giác. Đã đối chiếu dữ liệu bộ khớp, bảy mẫu trang bị và ảnh đại diện với bản trước. Gói Windows `23301e9ead21d6f1501ddb36` qua 150 phép thử trong game và 23 phép thử đóng gói. Ảnh so sánh là `cast-comparison.jpg` và `cast-in-game.jpg` trong `.runtime/hero-concept-match/`. Báo cáo trong `native/report.json` ở cùng thư mục.
+
+## Khôi phục Ninja Mặt Trăng Không Gian (11/11/2026)
+
+- Mở `Tsuventure.exe`, bấm **CHƠI** và chọn **Skin** để xem mẫu Ninja gấu trúc. Ảnh cũ 360 × 360 của bản `80c05e6107542e6bf8effafa` được khôi phục nguyên tệp cho sảnh, HUD, thư viện và màn chọn skin.
+- Mặt nạ trong mô hình 3D dày hơn khoảng 22% theo chiều trước–sau, với hai đường chỉ bám mặt vải. Mẫu Blender ở `Assets/Art/Blender/Characters/TsuventureHeroCollection.blend`. Chạy `blender -b --python tools/characters/build_tsuv_hero_collection.py -- --ninja-only --ninja-preview` để xuất lại riêng Ninja và lưu bản xem thử trong `.runtime/ninja-redesign/`.
+- Gói Windows `a71f0593deb025eb9ca4ae35` qua 23 kiểm tra đóng gói. Đã đối chiếu hình học với bản cũ, xác nhận các mô hình khác và bộ khớp trùng dữ liệu, rồi kiểm tra động tác chém tay phải bằng mã hoạt ảnh của game.
+
+## Cánh, ghế chờ và bàn sửa chữa (11/11/2026)
+
+- Mở `Tsuventure.exe` và chọn **CHƠI**. Cánh pha lê khép sát lưng khi đi bộ, xòe khi nhấn **F** để bay. Ở góc nhìn thứ nhất, cả năm skin có chi tiết tay riêng và chuyển động tay được nội suy khi nhìn quanh, đi, bơi, bay, đào hoặc chém.
+- Đến trước ghế ở sân ga hoặc sảnh Bến Xe Lửa Tsukiezz rồi nhấn **E** để ngồi. Nhấn **E**, **C** hoặc bắt đầu di chuyển để đứng dậy. Ghế toa tàu tiếp tục dùng **C**.
+- Quặng vàng, Kim cương, Krystal và Băng phiến dùng ảnh vuông dựng từ mô hình Blender trong Balo. Tạo lại ảnh bằng `blender -b Assets/Art/Blender/Environments/TsukiezzVIPAndMines.blend --python tools/render_mineral_inventory.py`.
+- Bàn sửa chữa ở Trụ Sở Công Nghệ có bàn xoay, đầu quét và màn hình chẩn đoán. Giao diện có thanh độ bền. Trong **Cài đặt → Ngôn ngữ**, mở bảng thu gọn, chọn **简体中文** và bấm **Lưu thay đổi** để dùng tiếng Trung giản thể.
+- Gói Windows `80c05e6107542e6bf8effafa` qua 56 kiểm tra trong EXE và 23 kiểm tra đóng gói. Báo cáo và ảnh ở `.runtime/station-polish/native/`. Đã dọn các bản sao EXE kiểm thử, cache gói cũ, thư mục đóng gói sinh tự động và bytecode Python.
+
+## Ga ven biển, sa mạc và dải băng (10/11/2026)
+
+- Mở `Tsuventure.exe`, bấm **CHƠI** rồi nhấn **G** để chọn ga hoặc **M** để xem bản đồ. Hai sân của 11 ga được yêu cầu đều vào trực tiếp từ nền đất. Chênh cao lớn nhất ở các mép sân đã lấy mẫu là 0,27 m. Danh sách nằm trong `coastalGroundStations` ở `demo/features/railway/coastal-railway.js`. Ray qua sông và eo biển giữ khoảng thông thủy.
+- Vùng cát đông bắc rộng khoảng 3,08 lần theo mẫu phủ bản đồ. Kim Tự Tháp đặt ở X 3.650, Z −3.380. Ga cùng tên chuyển sang phía đông cùng bờ, và đường lát riêng đã được gỡ. Nền cát dùng chuyển sắc và gợn nhẹ chung với nền mặt trăng. Eo Biển Tsukiezz dùng bảng màu sông trên bản đồ **M**. Băng phủ toàn chiều ngang phía nam từ Z 1.750 trở xuống trên bản đồ.
+- Gói Windows `fe7639e703239df092b289a7` qua 73 kiểm tra trong EXE và 23 kiểm tra đóng gói. Báo cáo và ảnh bản đồ ở `.runtime/coastal-ground-snow/native/`. Kịch bản là `tools/tests/white_sea_expansion.browser.js`.
+
+## Biển Trắng, hang mỏ và trang bị (10/11/2026)
+
+- Chạy `Tsuventure.exe` ở gốc dự án và bấm **CHƠI**. Từ mã nguồn, chạy `python tools/serve_game.py --port 8883` rồi mở `http://127.0.0.1:8883/`. **G** mở địa điểm, **M** mở bản đồ, **B** mở thư viện, **1** đổi góc nhìn. Góc thứ nhất có tay, kiếm, cuốc và đèn pin theo trang bị.
+- `white-sea.js` giữ bản đồ đất liền 6.720 m và thêm đai ven bờ cho tổng chiều rộng 9.504 m. Có sa mạc và Kim Tự Tháp phía đông bắc, Eo Biển Tsukiezz, 15 cửa sông nối mạng cũ và 16 nhánh ven bờ. `coastal-railway.js` nối ray hai chiều qua vùng mới vào sáu đoàn tàu chính, với 17 ga hai chiều và cầu treo qua eo biển. Ga Kim Tự Tháp có đường bộ trên bờ khô tới cửa mê cung.
+- Mười lăm lối hang nối xuống lòng hang, đuốc có giá gắn vách. Hai mươi mạch quặng đang hoạt động và xuất hiện ở điểm khác sau 45–90 giây. Khai thác bằng **E** mất 4 giây tay không hoặc 0,85 giây với Cuốc Sắt. Tại Trụ Sở Công Nghệ, **40 sắt** chế tạo Cuốc Sắt **1.000 độ bền**.
+- Cánh Pha Lê có **5.000 độ bền**, mất 5 điểm/giây khi bay và 8 điểm/giây khi bay nhanh. Bàn sửa chữa nhận **10 Krystal và 1 xu** cho mỗi 10% cánh. Giáp Sắt, Kiếm Sắt và Cuốc Sắt có thể chế tạo nhiều bản và dùng bản dự phòng khi hỏng.
+- Năm khuôn mặt và Cuốc Sắt dùng nguồn `Assets/Art/Blender/Characters/TsuventureHeroCollection.blend`. Lệnh tạo ảnh và xuất mẫu là `blender -b --python tools/characters/build_tsuv_hero_collection.py -- --portraits`. Ảnh chân dung PNG được tạo dưới `.runtime/hero-collection/icons/` để đổi sang WebP trong `demo/features/characters/assets/cast/`.
+- Gói Windows `fa0c31fa0f2cdd5aaef4afc6` qua 68 kiểm tra trong EXE và 23 kiểm tra đóng gói. Kịch bản kiểm thử là `tools/tests/white_sea_expansion.browser.js`, chạy bằng `tools/desktop/verify_native.js`. Ảnh và báo cáo ở `.runtime/white-sea/verified/`.
+
+## Sân ga, lối lên làng và điều độ (10/11/2026)
+
+- Mở `Tsuventure.exe` ở gốc dự án, bấm **CHƠI** rồi vào **Địa điểm** để chọn ga. Ga Viễn Du 4 và Ga Hồ Băng có sân ga hai chiều ngang nền. Điểm dừng Ga Hồ Băng dịch 30 m dọc ray thẳng để ray lên cao nguyên giữ được độ dốc.
+- Các ga làng phía tây được yêu cầu dùng lối đi bộ ngang nền. Sân chiều ngược chuyển về phía giữa hai đường ray, gần sân chiều xuôi. Ga Làng Thạch Nguyệt Đông Thượng bỏ cầu đổi chiều trên cao. Hai lối bậc ở Thạch Nguyệt Đông Thượng và Nguyệt Quế Đông kết thúc cách mép sông khoảng 9 m. Lối Nguyệt Quế Đông dài khoảng 263 m. Cụm bậc ngắn nối cửa ga với mặt sân. Mép sân ga Sương Lam Đông có lan can bám cao độ và có va chạm.
+- Các trụ cầu và trụ sân ga chừa khoảng trống cho đoàn tàu bên dưới. Vào **Bến Xe Lửa Tsukiezz · Tầng trệt**, đứng trong bến và bấm **U** hoặc nút 🚦 để điều độ. **R** vẫn dùng để gọi tàu ở sân ga.
+- Kiếm Sắt, Kiếm Rừng Sâu và Kiếm Dung Nham dài khoảng 86, 94 và 102 cm. Kiểm tra trong **I → Trang bị** rồi nhấn **J**. Cả ba gắn vào tay phải của skin đang dùng.
+- Gói Windows `1cc909d265a7ba38e211ea1f` qua 106 kiểm tra trong EXE và 23 kiểm tra đóng gói. Kịch bản kiểm thử ở `tools/tests/station_corrections.browser.js`, báo cáo và ảnh ở `.runtime/station-corrections/release/`. Báo cáo đối chiếu đường núi ở `.runtime/station-corrections/baseline-walking/` và `.runtime/station-corrections/known-trails/` ghi lại các điểm kẹt trên lối cũ.
+
+## Đôi Cánh Pha Lê (09/11/2026)
+
+- Mở `Tsuventure.exe`, vào **I → Trang bị → Đôi Cánh Pha Lê** và nhấn **F** để xem cánh xòe khi bay. Mô hình mới cũng xuất hiện trên rương cánh ở Đền Trung Tâm.
+- Trong Blender, bộ cánh nằm ở collection `crystal_wings` của `Assets/Art/Blender/Characters/TsuventureHeroCollection.blend`. Chạy `blender -b --python tools/characters/build_tsuv_hero_collection.py -- --wings-only --icons` để xuất lại mô hình và ảnh trong Balo.
+- Gói Windows `2e1735baba0fae8e1c2ce87e`. Dữ liệu cánh nằm trong `hero-collection-data.js`; ảnh 480 × 480 ở `demo/features/inventory/assets/crystal_wings.png`.
+- Qua 147 phép thử trong EXE và 23 phép thử đóng gói. Ảnh cánh khép, cánh xòe và báo cáo nằm trong `.runtime/crystal-wing-redesign/`.
+
+## Tỷ lệ nhân vật và trang bị mặc trên người (09/11/2026)
+
+- Mở `Tsuventure.exe` ở gốc dự án. Chọn **Skin** để đổi nhân vật, **I → Trang bị** để thử từng bộ giáp và **J** để chém.
+- Năm mẫu dùng tỷ lệ đồng nhất ba trục và đầu gọn hơn. Nguồn Blender đặt tay phải giải phẫu ở phía X âm khi nhân vật nhìn theo +Z. Đoản đao của skin và cả ba kiếm trang bị đều gắn vào khớp bên này.
+- Các bộ giáp và đồ lặn có mô hình thân trước/sau, vai, tay, găng và chân dựng trong Blender. Bộ đang mặc thay phần quần áo tương ứng trên skin. Tháo bộ hoặc giáp hỏng sẽ trả lại trang phục gốc. Đồ lặn được ưu tiên khi bơi nếu hai loại trang bị cùng bật.
+- Kiếm Sắt, Kiếm Rừng Sâu và Kiếm Dung Nham lần lượt dài 0,62 m, 0,71 m và 0,77 m trong game. `hero-motion.js` gắn tay cầm trực tiếp vào cổ tay phải và bù tỷ lệ của nhân vật. Gói Windows `3467f64d31ccd26c7195bac4`.
+- Qua 145 phép thử trong EXE và 23 phép thử đóng gói. Ảnh giáp đang mặc, ảnh chém nhìn từ sau và báo cáo nằm trong `.runtime/hero-equipment/`.
+
 ## Nhân vật Blender và thời tiết (09/11/2026)
 
 - Mở `Tsuventure.exe` ở gốc dự án, chờ tải rồi chọn **CHƠI**. Mở **Skin** hoặc nhấn **P** để đổi giữa Ninja Mặt Trăng Không Gian, Robot Sao Hỏa, Chiến Binh Rồng Ngàn Năm, Tề Thiên Đại Thánh và Nữ Hoàng Đại Dương.

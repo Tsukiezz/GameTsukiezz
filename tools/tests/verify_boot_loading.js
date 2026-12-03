@@ -16,9 +16,10 @@ async function main(){
  for(let i=0;i<1800;i++){
   if(errors.length)throw Error(errors.join('\n'));
   const s=await evaluate(`window.gameBoot?({percent:gameBoot.state.percent,ready:gameBoot.ready,failed:gameBoot.state.failed,stage:document.getElementById('boot-stage').textContent,visible:!document.getElementById('game-loading').hidden,frames:gameBoot.state.frames}):null`);
-  if(s){samples.push({...s,at:Date.now()});if(s.failed)throw Error(JSON.stringify(await evaluate('gameBoot.state')));if(!tookShot&&s.percent>=1&&s.percent<96){await snapshot('loading');tookShot=true;}if(s.ready){ready=true;break;}}
+  if(s){samples.push({...s,at:Date.now()});if(s.failed)throw Error(JSON.stringify(await evaluate('gameBoot.state')));if(!tookShot&&s.percent>=1&&s.percent<96){await snapshot('early-lobby');tookShot=true;}if(s.ready){ready=true;break;}}
   await pause(150);
  }
+ check(samples.some(s=>!s.ready&&!s.visible),'The lobby opens before world loading completes');
  check(ready,'Loader completes');await pause(800);
  const state=await evaluate(`({boot:gameBoot.state,playing:gameState.isPlaying,hidden:document.getElementById('game-loading').hidden,bodyLoading:document.body.classList.contains('game-loading'),frames:gameBoot.state.frames,actor:!!window.actorAnimation,trains:moonRailway.trains.length,background:getComputedStyle(document.querySelector('.boot-scenery')).backgroundImage,logo:document.querySelector('.boot-logo').naturalWidth,view:!!document.getElementById('btn-toggle-view')})`);
  fs.writeFileSync(path.join(out,'timing.json'),JSON.stringify({state,samples,errors,network},null,2));
@@ -27,12 +28,12 @@ async function main(){
  check(state.boot.history.length>=30,'Progress reflects multiple actual completed stages',state.boot.history.length);
  check(state.boot.yields>100&&state.frames>20,'Browser paints during initialization',{yields:state.boot.yields,frames:state.frames});
  check(state.boot.maxHeartbeatDelay<5000,'No multi-second renderer freeze during startup',state.boot.maxHeartbeatDelay);
- check(!state.playing&&state.hidden&&!state.bodyLoading,'EXE mode opens the lobby after loading');
+ check(!state.playing&&state.hidden&&!state.bodyLoading,'EXE mode stays in the lobby until Play');
  check(await evaluate("!document.getElementById('home-screen').classList.contains('hidden')&&!document.getElementById('game-hud').classList.contains('active')"),'Lobby is visible and gameplay HUD stays hidden');
  await evaluate("document.getElementById('btn-play-game').click()");
  check(await evaluate("gameState.isPlaying&&document.getElementById('home-screen').classList.contains('hidden')"),'Play button enters gameplay');
  check(state.actor&&state.trains===6&&state.view,'World, animation, trains and view controls initialize');
- check(state.background.includes('features/lobby/assets/background.jpg')&&state.logo>0,'Loader uses original game scenery and logo');
+ check(state.background.includes('features/lobby/assets/lunar-express.webp')&&state.logo>0,'Loader uses the lunar express backdrop and game logo');
  check(errors.length===0&&network.length===0,'No runtime or asset errors',{errors,network});
  console.log(JSON.stringify({checks:checks.length,readyMs:state.boot.readyAt,yields:state.boot.yields,frames:state.frames,maxHeartbeatDelay:state.boot.maxHeartbeatDelay,slowestSteps:[...state.boot.steps].sort((a,b)=>b.ms-a.ms).slice(0,8)}));
  await snapshot('ready');

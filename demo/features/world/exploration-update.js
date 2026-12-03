@@ -1,13 +1,11 @@
 /* Physical exploration: open cave descent, sealed treasury, elder canopy and camera. */
-const flavorInteractionTypes=new Set(['colosseum','mercury_lake','lunar_unicorn','dragon_display','crypt_relic','cavern_guard','desert_treasure','lunar_resident','tree']);
+const flavorInteractionTypes=new Set(['colosseum','mercury_lake','lunar_unicorn','dragon_display','crypt_relic','cavern_guard','desert_treasure','lunar_resident','tree','npc']);
 const flavorInteractionIds=new Set(['castle_shelter_bunker','castle_dungeon_cell','castle_dungeon_treasury','castle_attic_core','castle_balcony_fl2','castle_balcony_fl3']);
 function isUsefulInteraction(item){
     if(!item)return false;
-    if(item.type==='crystal_wings_chest'&&window.crystalWings?.owned)return false;
     if(item.type==='solar_flashlight'&&window.solarFlashlight?.owned)return false;
     if(item.type==='arena_ticket'&&window.romanArena?.hasTicket)return false;
     if(item.type==='arena_vip_gate'&&window.romanArena?.details.gateCollider.disabled)return false;
-    if(item.type==='npc'&&window.explorationUpdate&&gameState.hasTalkedToMonolith)return false;
     if(item.type==='cavern_treasure'&&window.caveTreasury?.claimed&&window.explorationUpdate?.mapOwned)return false;
     if(item.id==='castle_throne'&&window.explorationUpdate&&crownGroup.visible)return false;
     return !flavorInteractionTypes.has(item.type)&&!flavorInteractionIds.has(item.id);
@@ -29,7 +27,7 @@ async function installExplorationUpdate(){
     function box(name,x,y,z,w,h,d,material=stone,underground=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);if(underground)m.layers.enable(2);root.add(m);return m;}
     // Later terrain repairs previously filled the excavated entrance again. Clip
     // triangles against the exact rectangular opening, retaining all bank soil.
-    const opening={x0:t.x-t.width/2,x1:t.x+t.width/2,z0:t.z0-22,z1:t.z0+.3};
+    const opening={x0:cave.cut.left,x1:cave.cut.right,z0:cave.cut.far,z1:cave.cut.near};
     function clip(poly,axis,limit,keepLess){const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(limit-a[axis])*(keepLess?1:-1),db=(limit-b[axis])*(keepLess?1:-1);if(da>=-1e-8)out.push(a);if((da>=0)!==(db>=0))out.push(a.clone().lerp(b,da/(da-db)));}return out;}
     let removedTriangles=0;
     for(const mesh of [...new Set([ground,cave.group.getObjectByName('CavernMouthLunarGround'),scene.getObjectByName('CavernMouthLunarGround'),...terrainContinuity.sources,terrainContinuity.terrain,riverRealm.terrain])].filter(Boolean)){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
@@ -41,10 +39,6 @@ async function installExplorationUpdate(){
         }
         for(const [name,a] of Object.entries(g.attributes)){if(window.gameBoot.shouldYield())await window.gameBoot.yield();g.setAttribute(name,new THREE.BufferAttribute(new a.array.constructor(attrs[name]),a.itemSize,a.normalized));}g.setIndex(keep);g.computeVertexNormals();g.computeBoundingSphere();
     }
-    // A continuous ramp over the authored small stone steps gives a visible,
-    // walkable descent even where the legacy ground index cached the old skin.
-    const originalGround=cave.ground;
-    cave.ground=(x,z,y)=>Math.abs(x-t.x)<t.width/2&&z>=t.z1-.1&&z<=t.z0+.3&&y<t.top+1?cave.stairY(z):originalGround(x,z,y);
     for(let z=t.z0-4;z>t.z1;z-=12){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const y=cave.stairY(z);for(const side of [-1,1]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();box('DescentHandrail',t.x+side*2.8,y+1,z,.1,1.7,.1,gold,true);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshBasicMaterial({color:0xffc578}));lamp.position.set(t.x+side*2.75,y+1.6,z);lamp.layers.enable(2);root.add(lamp);}const light=new THREE.PointLight(0xffc983,.9,18,1.6);light.layers.enable(2);light.position.set(t.x,y+2.4,z);root.add(light);}
     const room=new Set(D.room),entryRoute=cave.path(D.entry,D.middle),first=entryRoute.findIndex(i=>room.has(i)),outside=entryRoute[first-1],inside=entryRoute[first];
     const roomWalls=[],a=cave.center(outside),b=cave.center(inside),doorCenter=a.clone().lerp(b,.5),horizontal=Math.abs(a.z-b.z)<.1;
@@ -99,17 +93,33 @@ async function installExplorationUpdate(){
     function treeSupport(x,z,y){if(ancientGrove.discovered&&Math.abs(x-top.x)<3&&Math.abs(z-top.z)<3&&y>=top.y-MAX_STEP_HEIGHT-.01)return top.y;if(Math.abs(x-treeBase.x)>60||Math.abs(z-treeBase.z)>60||y<treeBase.y+1)return null;let best=-Infinity;for(const id of treeColumn(x,z,treeBase.y,y+MAX_STEP_HEIGHT)){const h=triangleHeight(treeTriangles[id],x,z);if(h!==null&&h<=y+MAX_STEP_HEIGHT+.001&&h>treeBase.y+.4)best=Math.max(best,h);}return Number.isFinite(best)?best:null;}
     function blocked(x,z,y,r=.35){const point=new THREE.Vector3(x,y+PLAYER_HEIGHT*.5,z);if(roomWalls.some(b=>x+r>b.min.x&&x-r<b.max.x&&z+r>b.min.z&&z-r<b.max.z&&y+PLAYER_HEIGHT>b.min.y&&y<b.max.y)||!doorOpen&&doorBox.intersectsBox(new THREE.Box3(new THREE.Vector3(x-r,y,z-r),new THREE.Vector3(x+r,y+PLAYER_HEIGHT,z+r))))return true;if(climbing)return false;if(Math.abs(x-treeBase.x)>65||Math.abs(z-treeBase.z)>65||y<treeBase.y-.5||y>treeTop+1)return false;const ids=new Set();for(let a=Math.floor((x-r)/cell);a<=Math.floor((x+r)/cell);a++)for(let b=Math.floor(y/cell);b<=Math.floor((y+PLAYER_HEIGHT)/cell);b++)for(let c=Math.floor((z-r)/cell);c<=Math.floor((z+r)/cell);c++)for(const id of triangles.get(a+','+b+','+c)||[])ids.add(id);for(const id of ids)for(const h of [.1,PLAYER_HEIGHT*.5,PLAYER_HEIGHT-.05]){point.y=y+h;treeTriangles[id].closestPointToPoint(point,triPoint);if(point.distanceToSquared(triPoint)<r*r)return true;}return false;}
     function ceiling(x,z,previous,next){if(cave.inMaze(x,z)&&previous<D.floor+12){const limit=D.floor+(room.has(cave.cellAt(x,z))?11:D.height)-PLAYER_HEIGHT-.01;if(next>previous)return Math.min(next,limit);}if(!climbing&&next>previous&&Math.abs(x-treeBase.x)<60&&Math.abs(z-treeBase.z)<60){for(const [dx,dz] of [[0,0],[.25,0],[-.25,0],[0,.25],[0,-.25]])for(const id of treeColumn(x+dx,z+dz,previous,next+PLAYER_HEIGHT)){const h=triangleHeight(treeTriangles[id],x+dx,z+dz);if(h!==null&&h>=previous+PLAYER_HEIGHT-.001&&h<=next+PLAYER_HEIGHT)next=Math.min(next,h-PLAYER_HEIGHT-.005);}}return next;}
-    function interact(item){if(climbing)return item===vineItem||item===downItem;if(item===doorItem){if(playerGroup.position.distanceTo(doorCenter)>3)return false;doorOpen=!doorOpen;door.position[horizontal?'z':'x']=doorCenter[horizontal?'z':'x']+(doorOpen?3.6:0);return true;}if(item?.type==='cavern_treasure'){const done=caveTreasury.interact(item);if(caveTreasury.claimed)grantMap();return done;}if(item===vineItem||item===downItem){if(!ancientGrove.discovered||playerGroup.position.distanceTo(item.pos)>item.radius)return false;crystalWings.stopFlight();isSitting=false;resetGameplayInput({keepPointerLock:true});climbing={down:item===downItem,time:0,lastPosition:playerGroup.position.clone()};playerLife.resetFall();return true;}if(item===treasure){if(beanOwned||playerGroup.position.distanceTo(item.pos)>1.7)return false;beanOwned=true;localStorage.setItem('tsuventure_magic_bean_v1','true');renderItems();syncTree();showNotification('🌱 Nhận Hạt đậu thần ×1 · Vật phẩm hiếm');return true;}return false;}
-    let firstPerson=false,preferredFirstPerson=false,thirdPersonDistance=3.4;
+    function interact(item){if(climbing)return item===vineItem||item===downItem;if(item===doorItem){if(playerGroup.position.distanceTo(doorCenter)>3)return false;doorOpen=!doorOpen;door.position[horizontal?'z':'x']=doorCenter[horizontal?'z':'x']+(doorOpen?3.6:0);return true;}if(item?.type==='cavern_treasure'){const done=caveTreasury.interact(item);if(caveTreasury.claimed)grantMap();return done;}if(item===vineItem||item===downItem){if(!ancientGrove.discovered||playerGroup.position.distanceTo(item.pos)>item.radius)return false;crystalWings.stopFlight();isSitting=false;resetGameplayInput({keepPointerLock:true});climbing={down:item===downItem,time:0,lastPosition:playerGroup.position.clone()};playerLife.resetFall();return true;}if(item===treasure){if(beanOwned||playerGroup.position.distanceTo(item.pos)>1.7)return false;beanOwned=true;localStorage.setItem('tsuventure_magic_bean_v1','true');renderItems();syncTree();sfx.pickup();return true;}return false;}
+    let firstPerson=false,preferredFirstPerson=false,lastScroll=-Infinity;
+    const fourthDistance=()=>window.lunarRover?.aboard?7:4.2;
+    function scrollView(delta){
+        if(!delta||performance.now()-lastScroll<240)return false;
+        if(!toggleView())return false;
+        lastScroll=performance.now();return true;
+    }
     function toggleView(){
         if(!gameState.isPlaying||gameState.inDialogue||document.querySelector('.modal-overlay.active'))return false;
         if(moonRailway.aboard){showNotification('Góc nhìn trên tàu do hệ thống tàu điều khiển.');return false;}
-        preferredFirstPerson=!(preferredFirstPerson||camDistance<=.65);
-        if(preferredFirstPerson){thirdPersonDistance=Math.max(1.2,camDistance);camDistance=0;}else camDistance=thirdPersonDistance;
-        updateCamera();showNotification(preferredFirstPerson?'Góc nhìn thứ nhất · Nhấn 1 để đổi':'Góc nhìn thứ ba · Nhấn 1 để đổi');return true;
+        preferredFirstPerson=!preferredFirstPerson;
+        updateCamera();showNotification(preferredFirstPerson?'Góc nhìn 1':'Góc nhìn 4');return true;
     }
-    const viewButton=document.createElement('button');viewButton.id='btn-toggle-view';viewButton.type='button';viewButton.className='hud-action';viewButton.textContent='1 · Góc nhìn';viewButton.title='Đổi góc nhìn thứ nhất / thứ ba (1)';viewButton.setAttribute('aria-label',viewButton.title);viewButton.setAttribute('aria-keyshortcuts','1');viewButton.setAttribute('aria-pressed','false');document.querySelector('.hud-actions').append(viewButton);viewButton.onclick=()=>{toggleView();viewButton.blur();renderer.domElement.focus({preventScroll:true});};
-    function updateCamera(){syncTree();const first=gameState.isPlaying&&!moonRailway.aboard&&(preferredFirstPerson||camDistance<=.65);firstPerson=first;viewButton.setAttribute('aria-pressed',String(first));if(gameState.isPlaying&&!moonRailway.aboard)playerGroup.visible=!first;if(!first)return;camera.position.copy(playerGroup.position).y+=PLAYER_HEIGHT*.88;camera.lookAt(camera.position.clone().add(castleLookDirection(camYaw,camPitch)));camera.near=.045;camera.updateProjectionMatrix();}
-    window.explorationUpdate={root,opening,removedTriangles,removedInteractions,door,doorItem,doorCenter,roomWalls,treeTriangles,treeBase,treeTop,low,top,vine,vineCurve,vineItem,downItem,treasure,seed,anchor,riderGrip,gripHeight,mapRow,beanRow,nearby,interact,blocked,ceiling,treeSupport,vertical,updateCamera,toggleView,grantBean(){beanOwned=true;localStorage.setItem('tsuventure_magic_bean_v1','true');renderItems();},grantMap,get mapOwned(){return mapOwned;},get beanOwned(){return beanOwned;},get doorOpen(){return doorOpen;},get climbing(){return climbing;},get firstPerson(){return firstPerson;}};
+    const viewButton=document.createElement('button');viewButton.id='btn-toggle-view';viewButton.type='button';viewButton.className='hud-action';viewButton.textContent='Góc nhìn 4 / 1';viewButton.title='Đổi góc nhìn 4 / 1 bằng cuộn chuột';viewButton.setAttribute('aria-label',viewButton.title);viewButton.setAttribute('aria-pressed','false');document.querySelector('.hud-actions').append(viewButton);viewButton.onclick=()=>{toggleView();viewButton.blur();renderer.domElement.focus({preventScroll:true});};
+    function updateCamera(){
+        syncTree();
+        firstPerson=gameState.isPlaying&&!moonRailway.aboard&&preferredFirstPerson;
+        if(gameState.isPlaying&&!moonRailway.aboard)camDistance=preferredFirstPerson?0:fourthDistance();
+        viewButton.setAttribute('aria-pressed',String(firstPerson));
+        if(gameState.isPlaying&&!moonRailway.aboard)playerGroup.visible=!firstPerson;
+        if(!firstPerson)return;
+        if(window.lunarRover?.aboard)lunarRover.driverEye(camera.position);
+        else camera.position.copy(playerGroup.position).y+=PLAYER_HEIGHT*.88;
+        camera.lookAt(camera.position.clone().add(castleLookDirection(camYaw,camPitch)));
+        camera.near=.045;camera.updateProjectionMatrix();
+    }
+    window.explorationUpdate={root,opening,removedTriangles,removedInteractions,door,doorItem,doorCenter,roomWalls,treeTriangles,treeBase,treeTop,low,top,vine,vineCurve,vineItem,downItem,treasure,seed,anchor,riderGrip,gripHeight,mapRow,beanRow,nearby,interact,blocked,ceiling,treeSupport,vertical,updateCamera,toggleView,scrollView,fourthDistance,grantBean(){beanOwned=true;localStorage.setItem('tsuventure_magic_bean_v1','true');renderItems();},grantMap,get mapOwned(){return mapOwned;},get beanOwned(){return beanOwned;},get doorOpen(){return doorOpen;},get climbing(){return climbing;},get firstPerson(){return firstPerson;}};
     renderItems();syncTree();
 }

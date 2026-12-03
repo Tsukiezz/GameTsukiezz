@@ -1,9 +1,11 @@
 /* Local preferences and bilingual interface. No network or account required. */
 (() => {
     const key='tsuventure_settings';
+    const languages=[['vi','Tiếng Việt'],['en','English'],['fr','Français'],['es','Español'],['zh-CN','简体中文']];
+    const languageIds=new Set(languages.map(([id])=>id));
     let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{}
     const volume=(value,fallback)=>Number.isFinite(Number(value))?Math.min(100,Math.max(0,Number(value))):fallback;
-    const settings={language:['vi','en','fr','es'].includes(saved.language)?saved.language:'vi',bgm:volume(saved.bgm,80),sfx:volume(saved.sfx,90),muted:saved.muted===true,bgmEnabled:saved.bgmEnabled!==false};
+    const settings={language:languageIds.has(saved.language)?saved.language:'vi',bgm:volume(saved.bgm,80),sfx:volume(saved.sfx,90),muted:saved.muted===true,bgmEnabled:saved.bgmEnabled!==false};
     const pairs={
         'M\u01b0\u1ee3t':'Smooth','Trung B\u00ecnh':'Medium','Cao':'High',
         'King Kong Đấm Bốc':'King Kong Boxer','Hộ Vệ • Quyền Anh':'Guardian • Boxing','Đấm bốc':'Boxing',
@@ -39,7 +41,7 @@
         'Máy rất yếu · độ phân giải tự động':'Slower devices · adaptive resolution',
         'Dành cho máy yếu, laptop onboard':'Slower devices and integrated graphics',
         'Cân đối hình ảnh và hiệu năng':'Balanced visuals and performance','Máy mạnh, độ phân giải cao':'Powerful devices, higher resolution',
-        'Thế giới phế tích cổ xưa chìm dưới vầng trăng khuyết huyền bí. Hãy chọn nhân vật bảo hộ, giải mã những phiến đá thì thầm và thắp lại ngọn lửa linh thiêng!':'Explore ancient ruins beneath a mysterious crescent moon. Choose your guardian, uncover forgotten secrets and rekindle the sacred flame.',
+        'Thế giới phế tích cổ xưa chìm dưới vầng trăng khuyết huyền bí. Hãy chọn nhân vật bảo hộ, khám phá các công trình cổ và thắp lại ngọn lửa linh thiêng!':'Explore ancient ruins beneath a mysterious crescent moon. Choose your guardian, uncover forgotten secrets and rekindle the sacred flame.',
         'Đang chọn:':'Selected:','Chiến Binh Hamster':'Hamster Knight','Thỏ Phù Thủy':'Rabbit Mage','(Cận chiến)':'(Melee)',
         'Chiến Binh Rồng':'Dragon Knight','Hiệp Sĩ Rồng • Kiếm & Khiên':'Dragon Knight • Sword & Shield',
         'Rồng nhỏ màu ngọc bích, đôi cánh ngắn và bộ giáp xanh. Một người bạn dũng cảm, thân thiện trong chuyến phiêu lưu ánh trăng.':'A little jade dragon with short wings and blue armor. A brave, friendly companion for your moonlit adventure.',
@@ -73,7 +75,10 @@
     Object.assign(pairs,TSU_INTERFACE_LOCALES.extra);
     const reverse=Object.fromEntries(Object.entries(pairs).map(([vi,en])=>[en,vi])),canonical=new Map();
     for(const [vi,en] of Object.entries(pairs)){canonical.set(vi,en);canonical.set(en,en);}
-    for(const lang of ['fr','es'])for(const [en,text] of Object.entries(TSU_INTERFACE_LOCALES[lang])){canonical.set(en,en);canonical.set(text,en);}
+    for(const lang of ['fr','es','zh-CN'])for(const [en,text] of Object.entries(TSU_INTERFACE_LOCALES[lang])){
+        canonical.set(en,en);
+        if(!canonical.has(text))canonical.set(text,en);
+    }
     const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     const phrases=[...canonical.keys()].sort((a,b)=>b.length-a.length),fragmentPattern=new RegExp('(^|[\\s·:()—/])('+phrases.map(escape).join('|')+')(?=$|[\\s·:()—/!?.,])','gu');
     function fromEnglish(en){return settings.language==='vi'?(reverse[en]||en):settings.language==='en'?en:(TSU_INTERFACE_LOCALES[settings.language][en]||en);}
@@ -114,11 +119,37 @@
         document.querySelectorAll('.btn-preset').forEach(b=>b.classList.toggle('active',b.id==='btn-preset-'+key));
         document.getElementById('current-profile-label').textContent=translate(graphicsProfiles[key].name);dirty();
     }
-    const select=document.getElementById('setting-language');select.innerHTML='<option value="vi">Tiếng Việt</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option>';select.value=settings.language;select.hidden=true;
-    const languagePicker=document.createElement('div');languagePicker.className='language-picker';languagePicker.setAttribute('role','group');languagePicker.setAttribute('aria-label','Ngôn ngữ');select.after(languagePicker);
-    function syncLanguageButtons(){for(const button of languagePicker.children)button.setAttribute('aria-pressed',String(button.dataset.language===draft.language));}
-    for(const [id,name] of [['vi','Tiếng Việt'],['en','English'],['fr','Français'],['es','Español']]){const button=document.createElement('button');button.type='button';button.dataset.language=id;const flag=document.createElement('img');flag.src='features/lobby/assets/ui/flag-'+id+'.svg';flag.alt='';const label=document.createElement('span');label.textContent=name;button.append(flag,label);button.onclick=()=>{select.value=id;select.dispatchEvent(new Event('change'));};languagePicker.append(button);}
-    select.addEventListener('change',()=>{draft.language=['vi','en','fr','es'].includes(select.value)?select.value:'vi';syncLanguageButtons();dirty();});syncLanguageButtons();
+    const select=document.getElementById('setting-language');
+    select.replaceChildren(...languages.map(([id,name])=>new Option(name,id)));
+    select.value=settings.language;select.hidden=true;
+    const languagePicker=document.createElement('details');
+    languagePicker.className='language-picker';
+    const summary=document.createElement('summary'),activeFlag=document.createElement('img'),activeLanguage=document.createElement('span');
+    summary.setAttribute('aria-label','Ngôn ngữ');activeFlag.alt='';
+    summary.append(activeFlag,activeLanguage);
+    const options=document.createElement('div');options.className='language-options';
+    languagePicker.append(summary,options);select.after(languagePicker);
+    function flagPath(id){return 'features/lobby/assets/ui/flag-'+id+'.svg';}
+    function syncLanguageButtons(){
+        activeFlag.src=flagPath(draft.language);
+        activeLanguage.textContent=languages.find(([id])=>id===draft.language)[1];
+        for(const button of options.children)button.setAttribute('aria-pressed',String(button.dataset.language===draft.language));
+    }
+    for(const [id,name] of languages){
+        const button=document.createElement('button'),flag=document.createElement('img'),label=document.createElement('span');
+        button.type='button';button.dataset.language=id;button.lang=id;
+        flag.src=flagPath(id);flag.alt='';label.textContent=name;button.append(flag,label);
+        button.onclick=()=>{select.value=id;select.dispatchEvent(new Event('change'));summary.focus();};
+        options.append(button);
+    }
+    select.addEventListener('change',()=>{
+        draft.language=languageIds.has(select.value)?select.value:'vi';
+        languagePicker.open=false;syncLanguageButtons();dirty();
+    });
+    languagePicker.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&languagePicker.open){event.stopPropagation();languagePicker.open=false;summary.focus();}
+    });
+    syncLanguageButtons();
     function applyAudio(){
         sfx.muted=settings.muted;
         if(sfx.bgmGain)sfx.bgmGain.gain.value=(settings.bgmEnabled?settings.bgm/100:0)*.1;
@@ -136,7 +167,7 @@
         save();applyAudio();localize();dirty();window.dispatchEvent(new Event('tsuventure-settings-saved'));
     });
     window.resetSettingsDraft=()=>{
-        Object.assign(draft,settings,{graphics:currentProfileKey});select.value=settings.language;syncLanguageButtons();document.getElementById('setting-bgm-enabled').checked=settings.bgmEnabled;
+        Object.assign(draft,settings,{graphics:currentProfileKey});select.value=settings.language;languagePicker.open=false;syncLanguageButtons();document.getElementById('setting-bgm-enabled').checked=settings.bgmEnabled;
         for(const type of ['bgm','sfx'])document.getElementById('slider-'+type).value=settings[type];
         chooseGraphics(currentProfileKey);
     };
@@ -147,15 +178,6 @@
     // traversing the entire HUD each animation frame wastes weak-PC frame time.
     observer=new MutationObserver(()=>{if(settings.language!=='vi'&&!queued){queued=true;setTimeout(()=>{queued=false;localize();},200);}});
     localize();
-    const video=document.getElementById('lobby-video'),home=document.getElementById('home-screen');
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    function syncVideo(){
-        if(home.classList.contains('hidden')||document.hidden||reduced.matches)video.pause();
-        else video.play().catch(()=>{});
-    }
-    new MutationObserver(syncVideo).observe(home,{attributes:true,attributeFilter:['class']});
-    document.addEventListener('visibilitychange',syncVideo);reduced.addEventListener('change',syncVideo);
-    video.addEventListener('error',()=>{video.style.display='none';});syncVideo();
     window.tsuventureSettings={get language(){return settings.language;},get audio(){return {...settings};},translate,chooseGraphics,setMusicEnabled(value){settings.bgmEnabled=draft.bgmEnabled=!!value;save();applyAudio();dirty();},setMusicVolume(value){settings.bgm=draft.bgm=volume(value,80);save();applyAudio();dirty();}};document.getElementById('setting-bgm-enabled').checked=settings.bgmEnabled;installLobbyMusic();
     dirty();
 })();

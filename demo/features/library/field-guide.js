@@ -5,20 +5,27 @@ async function installFieldGuide(){
     catalog.push({id:'cave_bat',type:'wildlife',name:'Dơi Hang Đá',description:'Dơi nhỏ có tai nhọn, cánh màng khía và răng nanh. Bay thành đàn trong mạng hang mỏ sâu; sinh vật cảnh quan không gây sát thương.',detail:()=> 'Sinh vật hang động · Bay theo đàn · Model Blender'});
     for(const [index,spec] of ARENA_LEVELS.entries()){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id:spec.id,type:'monsters',name:spec.name,description:spec.description,detail:()=>spec.hp.toLocaleString()+' HP · '+(index===4?'MAX':'LV '+(index+1))+' · '+spec.skill+' · Huân Chương '+(index+1)});}
     catalog.push({id:'lunar_resident',type:'npcs',name:'Cư dân Nguyệt Sơn',icon:'🏘',description:'Những cư dân hiền lành sống trong các làng bậc thềm dọc hai sống núi phía tây. Làm vườn, bán tinh thạch và đi lại quanh giếng làng. Đến gần để tự ghi nhận vào thư viện.',detail:()=> westernHighlands.villages.length+' làng · '+westernHighlands.residents.length+' cư dân'});
-    catalog.push({id:'candy_cavity',type:'monsters',name:'Chúa Sâu Răng',icon:'🍭',description:'Kẹo mút khổng lồ bị nguyền rủa trong Vương Quốc Bánh Kẹo. Truy đuổi và thôi miên người chơi. Rời vòng tím trước khi phép hoàn tất.',detail:()=> '10.000 HP · Thôi miên 2,5 giây +24 sát thương · Báo trước 1,8 giây · Hồi sau 30 phút.'});
+    catalog.push({id:'candy_cavity',type:'monsters',name:'Chúa Sâu Răng',icon:'🍭',description:'Kẹo mút khổng lồ bị nguyền rủa trong Vương Quốc Bánh Kẹo. Truy đuổi và thôi miên người chơi. Rời vòng tím trước khi phép hoàn tất.',detail:()=> '10.000 HP · Thôi miên 2,5 giây +24 sát thương · Báo trước 1,8 giây.'});
     for(const [kind,name] of [['elephant','Voi'],['chicken','Gà'],['buffalo','Trâu']]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id:'roaming_'+kind,type:'wildlife',name,description:'Sinh vật hiền lành đi lại trên đất khô, tránh công trình, nước và đường tàu.'});}
     catalog.push({id:'wise_sphinx',type:'monsters',name:'Nhân Sư Anh Minh',icon:'🦁',description:'Người canh giữ khổng lồ biết tuần tra, truy đuổi và giáng địa chấn. Rời vòng đỏ trong 2 giây để tránh hóa đá; vách kim tự tháp che chắn đòn phép.',detail:()=> '12.000 HP · Di chuyển 5,5 m/s khi truy đuổi · Hóa đá 4 giây + 65 sát thương · Địa chấn 90 sát thương, báo trước 1,25 giây.'});
     catalog.push({id:'pyramid_cobra',type:'monsters',name:'Rắn Hổ Mang Cổ Mộ',icon:'🐍',description:'Ẩn trong những ngã rẽ mê cung. Bò theo hành lang, dựng đầu báo trước khi cắn. Nọc độc rút máu trong 8 giây.',detail:()=> '360 HP · Cắn 16 · Độc 4 máu/giây trong 8 giây · Báo trước 0,65 giây.'});
     catalog.push({id:'pyramid_spider',type:'monsters',name:'Nhện Độc Cổ Mộ',icon:'🕷',description:'Săn người trong mê cung bằng tám chân. Tường chặn tầm nhìn và đòn cắn; lùi khỏi vòng cảnh báo để tránh nọc độc.',detail:()=> '220 HP · Cắn 10 · Độc 3 máu/giây trong 6 giây · Báo trước 0,65 giây.'});
     const text=(vi,en)=>({vi,en}),lang=()=>window.tsuventureSettings?.language||'vi';
-    const tr=value=>typeof value==='object'?value[lang()]:(window.tsuventureSettings?.translate(value)||value);
+    const tr=value=>typeof value==='object'?(value[lang()]??value.en??value.vi):(window.tsuventureSettings?.translate(value)||value);
     for(const model of LAKE_MONSTER_DATA.models){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id:model.id,type:'monsters',name:model.name,icon:model.id==='ness'?'🐉':'🐊',
         description:model.id==='ness'?text('Cổ dài, da bọc giáp và hàm răng nhọn. Tuần tra rồi ngụp xuống vực thủy ngân. Chỉ săn người đang ở trong nước.','A plated, long-necked predator with needle teeth. Patrols and dives into the mercury abyss. Only hunts players in water.'):text('Cá sấu khổng lồ với gai vũ trụ và hàm lớn. Bơi ngầm và truy đuổi người ở dưới nước. Bờ và cầu đá là nơi tránh đòn.','A colossal crocodile with cosmic spines and enormous jaws. Swims below and pursues swimmers. The shore and stone bridge are safe.'),
         detail:()=>`${model.maxHealth} HP · ${model.detect} m · `+tr(text('Tầm phát hiện','Detection range'))});}
     catalog.push({id:'forest_guardian',type:'monsters',name:text('Thần Rừng','Forest Guardian'),description:text('Quái vật vỏ cây ngụy trang giữa Rừng Nguyên Sinh. Thức tỉnh khi có người đến gần và trở lại dạng cây khi họ rời xa.','A bark giant disguised among the trees of the Primordial Forest. Awakens near intruders and returns to tree form when they leave.'),detail:()=> '10000 HP'});
     for(const [kind,vi,en] of [['frog','Ếch rừng','Forest frog'],['rabbit','Thỏ rừng','Forest rabbit'],['pig','Heo rừng hiền','Peaceful forest pig'],['horse','Ngựa rừng','Forest horse']]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id:'wildlife_'+kind,type:'wildlife',name:text(vi,en),description:text('Sinh vật hiền lành sống trong Rừng Nguyên Sinh, đi quanh những khoảng trống giữa cây.','A harmless inhabitant of the Primordial Forest, wandering between the trees.')});}
-    landmarksData.forEach((landmark,index)=>!landmark.retired&&catalog.push({id:'place_'+index,type:'places',name:landmark.name,icon:landmark.icon,landmark,
-        description:text('Địa điểm đã bắt gặp trong hành trình khám phá thế giới mặt trăng.','A location encountered while exploring the moonlit realm.')}));
+    landmarksData.forEach((landmark,index)=>{
+        if(landmark.retired||landmark.hidden)return;
+        const railway=landmark.id?.startsWith('railway_');
+        const id=window.whiteSea?.landmarks.includes(landmark)?'place_'+landmark.id:'place_'+index;
+        catalog.push({id,type:'places',name:landmark.name,icon:landmark.icon,landmark,
+            description:landmark.guide??(railway?text('Ga của tuyến Nguyệt Hành. Chọn chiều ở sân ga rồi gọi tàu.','A Moon Railway station. Choose a direction from the platform and request a stop.'):
+                text('Địa điểm khám phá trên thế giới mặt trăng.','A destination in the moonlit realm.')),
+            detail:()=>`X ${Math.round(landmark.x)} m · Z ${Math.round(landmark.z)} m`});
+    });
     catalog.push({id:'swamp_crocodile',type:'monsters',icon:'🐊',name:text('Cá Sấu Đầm Lầy','Swamp Crocodile'),description:text('Cá sấu hung bạo với giáp vảy, hàm dài và răng nanh, sinh sống dưới rễ đước của Phế Tích Triều Mặn.','A savage armored crocodile with long jaws and fangs, living beneath the prop roots of the drowned sanctuary.'),detail:()=>tr(text('10.000 HP · Ngoạm lao: 48 sát thương · Báo trước 1,15 giây. Rời vòng cam; bơi tới phế tích để lên bờ. Cá sấu ngụp lặn trong hồ sâu.','10,000 HP · Lunge bite: 48 damage · 1.15-second warning. Leave the orange circle; swim to the sanctuary landing. Dives in deep water.'))});
     for(const [kind,vi,en,dvi,den] of [
         ['fish','Cá Đầm Lầy','Swamp fish','Cá bơi thành đàn dưới làn nước đục của Rừng Ngập Mặn.','Fish swimming in schools beneath the murky mangrove waters.'],
@@ -53,7 +60,7 @@ async function installFieldGuide(){
     catalog.push({id:'war_dragon',type:'monsters',name:text('Rồng Chiến Tranh','War Dragon'),description:text('Rồng giáp đen với đôi cánh màng và vương miện sừng, canh giữ thanh gươm trong Thung Lũng Núi Lửa.','A black armored dragon with membranous wings and a horned crown, guarding the sword in the Volcanic Valley.'),detail:()=>tr(text('20.000 HP · Bay giới hạn trong thung lũng, tấn công từ trên không · Cào thường: 24 · Phun dung nham: báo trước 1,8 giây, gây bỏng · Ba cầu lửa: 42 sát thương và bỏng 5 máu/giây trong 6 giây. Dung nham dưới chân gây chết ngay.','20,000 HP · Claw: 24 · Lava breath: 1.8-second warning and burning · Three fireballs: 42 damage and 5 HP/sec burn for 6 seconds. Stepping into lava is instantly fatal.'))});
     catalog.push({id:'royal_train_driver',type:'npcs',name:text('Lính Chì Hoàng Gia — Lái Tàu','Royal Tin Soldier — Train Driver'),description:text('NPC lính chì mặc quân phục hoàng gia, điều khiển đầu máy Nguyệt Hành. Dừng 60 giây tại ga được khách gọi bằng nút Chờ tàu.','A royal tin soldier NPC driving the Moon Railway locomotive. Stops for 60 seconds at stations requested by passengers.')});
     const campEnglish={dwarf:'Hostile dwarf',robot:'Patrol robot',wolf:'Wild wolf',rabbit:'Demonic moon rabbit'};
-    for(const [kind,spec] of Object.entries(window.monsterCamps?.specs||{})){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id:'camp_'+kind,type:'monsters',name:text(spec.name,campEnglish[kind]||spec.name),description:text('Quái ở các bãi nhỏ khắp bản đồ, mỗi bãi 10–15 con. Dọn sạch nhận 1 xu vàng và 1 vật phẩm ngẫu nhiên; bãi hồi sau 30 phút.','Lives in camps of 10–15 across the map. Clearing a camp grants one gold coin and one random item; camps respawn after 30 minutes.'),detail:()=>`${spec.hp} HP · `+tr(text(`Cận chiến: ${spec.damage} sát thương · Tốc độ ${spec.speed} m/s.`,`Melee: ${spec.damage} damage · Speed ${spec.speed} m/s.`))});}
+    for(const [kind,spec] of Object.entries(window.monsterCamps?.specs||{})){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id:'camp_'+kind,type:'monsters',name:text(spec.name,campEnglish[kind]||spec.name),description:text('Quái ở các bãi nhỏ khắp bản đồ, mỗi bãi 10–15 con. Dọn sạch lần đầu nhận 1–5 xu vàng và 1 vật phẩm ngẫu nhiên.','Lives in camps of 10–15 across the map. The first clear grants 1–5 gold coins and one random item.'),detail:()=>`${spec.hp} HP · `+tr(text(`Cận chiến: ${spec.damage} sát thương · Tốc độ ${spec.speed} m/s.`,`Melee: ${spec.damage} damage · Speed ${spec.speed} m/s.`))});}
     catalog.push({id:'snow_queen',type:'monsters',name:text('Nữ Chúa Tuyết','Snow Queen'),description:text('Canh giữ lãnh địa băng riêng ở Nam Cực, cách xa nhà máy Tuyết. Biết truy đuổi, đánh gần và tung phép đóng băng.','Guards a separate Antarctic ice domain, far from the Snow Factory. Pursues intruders, strikes in melee, and casts freezing magic.'),detail:()=>`${snowQueen.boss.maxHealth} HP · `+tr(text('Cận chiến: 19 · Phép băng: 28 sát thương, đóng băng 3 giây. Vòng cảnh báo 1,6 giây; rời vòng 7 m trước khi phép nổ.','Melee: 19 · Ice spell: 28 damage and a 3-second freeze. A 1.6-second warning; leave the 7 m circle before impact.'))});
     for(const [kind,vi,en] of [['penguin','Chim cánh cụt','Penguin'],['polar_bear','Gấu trắng','Polar bear']]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id:'polar_'+kind,type:'wildlife',name:text(vi,en),description:text(kind==='penguin'?'Sinh sống thành đàn trên đất tuyết Nam Cực, đi lạch bạch quanh bờ khô, tránh sông và đường tàu.':'Gấu trắng đi lại trên vùng tuyết phía nam. Hiện là sinh vật cảnh quan hiền lành, không phải quái chiến đấu.',kind==='penguin'?'Lives in colonies on dry Antarctic snow, waddling clear of rivers and railways.':'Roams the southern snowfields. Currently a peaceful scenic animal, rather than a combat enemy.')});}
     const fishEnglish=['Silver river fish','Golden river fish','Blue river fish','Rose river fish','Ice river fish','Green river fish'];
@@ -65,10 +72,38 @@ async function installFieldGuide(){
     for(const [id,type,vi,en,description] of COMMUNITY_GUIDE){if(window.gameBoot.shouldYield())await window.gameBoot.yield();catalog.push({id,type,name:text(vi,en),description,detail:()=>type==='wildlife'?'Sinh vật hiền lành · Sống trên đáy sông':'NPC thân thiện · Tự động ghi nhận khi đến gần'});}
     // Keep aquatic vegetation in the world, outside the creature reference.
     for(let i=catalog.length-1;i>=0;i--){if(window.gameBoot.shouldYield())await window.gameBoot.yield();if(catalog[i].id.startsWith('river_seagrass_')||['river_kelp','swamp_lotus','swamp_lotusFlower'].includes(catalog[i].id))catalog.splice(i,1);}
+    for(const [id,hero] of Object.entries(HERO_SKINS)){
+        catalog.push({id:'skin_'+id,type:'skins',name:hero.name,description:hero.detail,image:heroSkinPortrait(id),reference:true,detail:()=>hero.theme});
+    }
+    catalog.push({id:'void_merchant',type:'npcs',name:'Thương Nhân Hư Vô',
+        description:'Lữ khách rong ruổi cùng lạc đà. Đến gần nhấn E để xem bốn gói hàng của chuyến này.',
+        detail:()=> '4 gói hàng cố định mỗi chuyến · Cây Đèn Thần có thể xuất hiện với giá 3.000 xu'});
+    const inventoryAsset='features/inventory/assets/';
+    const equipment=[
+        ['wings','Đôi Cánh Pha Lê','Rương cạnh Đền Trung Tâm. Bay hao độ bền. Mỗi 10% cần 10 Krystal và 5 xu vàng.','crystal_wings.png','5000 độ bền · F bật/tắt bay'],
+        ['pickaxe','Cuốc Sắt','Chế tạo từ 40 sắt. Đào một mạch trong khoảng 0,85 giây và hao 10 độ bền.','progression/iron_pickaxe.png','1000 độ bền · Chế tạo được nhiều bản'],
+        ['ironSword','Thanh Kiếm Sắt','Chế tạo từ 40 sắt. Mang bản dự phòng để tự đổi khi kiếm đang dùng hỏng.','progression/iron_sword.png','80 sát thương · 1000 độ bền'],
+        ['iron','Giáp Sắt','Chế tạo từ 50 sắt. Khi hỏng có thể chế tạo hoặc dùng bản dự phòng.','iron_armor.png','200 giáp · 3500 độ bền'],
+        ['rage','Giáp Cuồng Nộ','Chế tạo từ sắt, uranium và thiên thạch Nakat. Tăng 30% sát thương sau khi chịu đòn.','rage_armor.png','500 giáp'],
+        ['samurai','Giáp Samurai','Chế tạo từ hỏa thạch, silicon và sắt. Giảm 80% sát thương do rơi.','progression/samurai_armor.png','500 giáp'],
+        ['diving','Đồ Lặn','Cao su và silicon dùng để chế tạo. Duy trì oxy khi khám phá dưới nước.','diving_suit.png','Dùng được ở Biển Trắng'],
+        ['forestSword','Thanh Kiếm Rừng Sâu','Chế tạo từ Trái Tim Rừng Rậm và 100 sắt. Hút máu theo sát thương thực tế.','blender/forest_relic_sword.png','Hút máu 10% · Chuột phải gọi rễ'],
+        ['lavaSword','Thanh Gươm Dung Nham','Chế tạo từ Dung Nham Thiên Hà và 120 sắt.','blender/lava_relic_sword.png','Đòn trúng thứ hai +10% · Chuột phải tạo vũng dung nham'],
+        ['timeSword','Thanh Kiếm Thời Gian','Cần 1 Cây Đèn Thần, 10 gỗ, 30 kim cương tinh luyện và 50 sắt.',
+            'blender/time_relic_sword.png','Chuột phải ngưng đọng kẻ địch trong 15 m khi đủ nộ'],
+        ['boat','Thuyền Thám Hiểm','Chế tạo từ 10 gỗ. Thả thuyền gần bờ đủ sâu và dùng E để ngồi lái.','blender/boat.png','W/S tiến lùi · A/D rẽ'],
+        ['flashlight','Đèn Pin Mặt Trời','Nhặt ở Đền Trung Tâm. Đèn chiếu theo góc nhìn.','blender/flashlight.png','L bật/tắt đèn']
+    ];
+    for(const [id,name,description,image,detail] of equipment)catalog.push({id:'gear_'+id,type:'equipment',name,description,image:inventoryAsset+image,reference:true,detail:()=>detail});
+    for(const [id,recipe] of Object.entries(CAVE_REFINING)){
+        catalog.push({id:'mineral_'+id,type:'resources',name:recipe.raw,reference:true,
+            description:'Khai thác trong Hang Mỏ Liên Vùng, sau đó đưa tới Lò Nung Không Gian để thu '+recipe.product.toLocaleLowerCase('vi')+'.',
+            detail:()=> 'Cầm Cuốc Sắt rồi nhấn E để khai thác · Nung '+recipe.seconds+' giây / đơn vị'});
+    }
     const ids=new Set(catalog.map(c=>c.id));let records={};
     try{const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');if(saved&&typeof saved==='object')for(const [id,value] of Object.entries(saved)){if(window.gameBoot.shouldYield())await window.gameBoot.yield();if(ids.has(id)&&value&&typeof value==='object')records[id]={seenAt:String(value.seenAt||''),defeated:value.defeated===true};}}catch{}
     const normalize=value=>value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
-    let category='monsters',query='',scan=0;
+    let category='monsters',query='',scan=0,selected=null,discoveredOnly=false;
     const modal=document.createElement('div');modal.id='modal-field-guide';modal.className='modal-overlay';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','field-guide-title');
     const card=document.createElement('div');card.className='modal-card field-guide-card';modal.append(card);
     const header=document.createElement('div');header.className='field-guide-header';
@@ -77,8 +112,15 @@ async function installFieldGuide(){
     const controls=document.createElement('div');controls.className='field-guide-controls';card.append(controls);
     const tabs=document.createElement('div');tabs.className='field-guide-tabs';controls.append(tabs);
     const search=document.createElement('input');search.type='search';search.id='field-guide-search';search.oninput=()=>{query=normalize(search.value);renderCards();};controls.append(search);
-    const grid=document.createElement('div');grid.className='field-guide-grid';card.append(grid);document.body.append(modal);
-    const categories={monsters:text('Quái vật','Monsters'),wildlife:text('Sinh vật','Wildlife'),npcs:text('NPC','NPCs'),places:text('Địa điểm','Places')};
+    const filters=document.createElement('div');filters.className='field-guide-filters';
+    search.before(filters);filters.append(search);
+    const discovered=document.createElement('button');discovered.type='button';
+    discovered.onclick=()=>{discoveredOnly=!discoveredOnly;render();};filters.append(discovered);
+    const workspace=document.createElement('div');workspace.className='field-guide-workspace';
+    const grid=document.createElement('div');grid.className='field-guide-grid';
+    const details=document.createElement('aside');details.className='field-guide-details';details.setAttribute('aria-live','polite');
+    workspace.append(grid,details);card.append(workspace);document.body.append(modal);
+    const categories={monsters:text('Quái vật','Monsters'),wildlife:text('Sinh vật','Wildlife'),npcs:text('NPC','NPCs'),places:text('Địa điểm','Places'),skins:text('Nhân vật','Characters'),equipment:text('Trang bị','Equipment'),resources:text('Khoáng vật','Minerals')};
     const books=[];
     function makeBook(className){const button=document.createElement('button');button.type='button';button.className=className;button.textContent='📖';button.onclick=open;books.push(button);return button;}
     const hudBook=makeBook('hud-action hud-book-button');hudBook.id='btn-field-guide';document.querySelector('.hud-actions').insertBefore(hudBook,document.querySelector('.hud-settings-button'));
@@ -87,33 +129,68 @@ async function installFieldGuide(){
     document.getElementById('btn-open-settings').before(lobbyBook);
     // A weak PC should only render portraits for cards actually being browsed.
     const previewQueue=[];let previewPending=false;
-    function loadPreview(article){const url=window.libraryPreviews?.get(article.dataset.entry);if(!url)return;const img=document.createElement('img');img.src=url;img.alt=article.querySelector('h3').textContent;img.loading='lazy';article.querySelector('.field-guide-icon')?.replaceWith(img);}
+    function showDetails(item,thumbnail){
+        details.replaceChildren();
+        if(!item){details.hidden=true;return;}
+        details.hidden=false;
+        if(thumbnail){
+            const img=document.createElement('img');img.src=thumbnail;img.alt=tr(item.name);details.append(img);
+        }
+        const status=document.createElement('small');
+        const seen=records[item.id];
+        status.textContent=tr(categories[item.type])+(item.reference?'':seen?.defeated?
+            ' · '+tr(text('Đã đánh bại','Defeated')):seen?' · '+tr(text('Đã gặp','Encountered')):'');
+        const title=document.createElement('h3');title.textContent=tr(item.name);
+        const description=document.createElement('p');description.textContent=tr(item.description);
+        details.append(status,title,description);
+        if(item.detail){const stats=document.createElement('strong');stats.textContent=item.detail();details.append(stats);}
+    }
+    function loadPreview(article){
+        const url=window.libraryPreviews?.get(article.dataset.entry);
+        if(!url)return;
+        const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';
+        article.querySelector('.field-guide-icon')?.replaceWith(img);
+        if(selected?.id===article.dataset.entry)showDetails(selected,url);
+    }
     function pumpPreviews(){if(previewPending)return;previewPending=true;requestAnimationFrame(()=>{previewPending=false;const article=previewQueue.shift();if(article?.isConnected&&modal.classList.contains('active'))loadPreview(article);if(previewQueue.length)pumpPreviews();});}
-    const previewObserver=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting&&modal.classList.contains('active')){previewObserver.unobserve(e.target);previewQueue.push(e.target);}pumpPreviews();},{root:card,rootMargin:'100px'});
+    const previewObserver=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting&&modal.classList.contains('active')){previewObserver.unobserve(e.target);previewQueue.push(e.target);}pumpPreviews();},{root:grid,rootMargin:'70px'});
     function renderCards(){
         previewObserver.disconnect();previewQueue.length=0;grid.replaceChildren();
-        for(const item of catalog.filter(item=>item.type===category)){
-            const known=Boolean(records[item.id]),name=tr(item.name);
-            if(query&&!normalize(name).includes(query))continue;
-            const article=document.createElement('article');article.className='field-guide-entry';article.dataset.entry=item.id;
-            const thumbnail=window.libraryPreviews?.cache.get(item.id);
-            if(thumbnail){const img=document.createElement('img');img.src=thumbnail;img.alt=name;img.loading='lazy';article.append(img);}
-            else{const icon=document.createElement('div');icon.className='field-guide-icon';icon.textContent=tr(text('Ảnh 3D…','3D preview…'));article.append(icon);previewObserver.observe(article);}
-            const title=document.createElement('h3');title.textContent=name;article.append(title);
-            const description=document.createElement('p');description.textContent=tr(item.description);article.append(description);
-            if(item.detail){const detail=document.createElement('strong');detail.textContent=item.detail();article.append(detail);}
-            const status=document.createElement('small');status.className='field-guide-status';status.textContent=known?tr(text('Đã gặp','Encountered')):tr(text('Chưa gặp','Not yet encountered'));article.append(status);
-            if(known&&records[item.id].defeated){const defeated=document.createElement('small');defeated.textContent=tr(text('Đã đánh bại','Defeated'));article.append(defeated);}
-            grid.append(article);
+        const matches=catalog.filter(item=>(query||item.type===category)&&(!discoveredOnly||records[item.id])&&
+            (!query||normalize(tr(item.name)+' '+tr(item.description)).includes(query)))
+            .sort((a,b)=>tr(a.name).localeCompare(tr(b.name),lang()));
+        if(!matches.includes(selected))selected=matches[0]??null;
+        for(const item of matches){
+            const name=tr(item.name),article=document.createElement('article');article.className='field-guide-entry';article.dataset.entry=item.id;
+            const button=document.createElement('button');button.type='button';button.setAttribute('aria-pressed',String(item===selected));
+            const thumbnail=item.image??window.libraryPreviews?.cache.get(item.id);
+            if(thumbnail){const img=document.createElement('img');img.src=thumbnail;img.alt='';img.loading='lazy';button.append(img);}
+            else{const icon=document.createElement('div');icon.className='field-guide-icon';icon.textContent=item.icon||'◇';icon.setAttribute('aria-hidden','true');button.append(icon);}
+            const title=document.createElement('h3');title.textContent=name;button.append(title);
+            const status=document.createElement('small');status.textContent=tr(categories[item.type]);button.append(status);
+            button.onclick=()=>{
+                selected=item;
+                grid.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+                button.setAttribute('aria-pressed','true');
+                showDetails(item,button.querySelector('img')?.src);
+                loadPreview(article);
+            };
+            article.append(button);grid.append(article);
+            if(!thumbnail)previewObserver.observe(article);
         }
-        if(!grid.childElementCount){const empty=document.createElement('p');empty.textContent=tr(text('Không tìm thấy mục phù hợp.','No matching entries.'));grid.append(empty);}
+        if(!matches.length){const empty=document.createElement('p');empty.className='field-guide-empty';empty.textContent=tr(text('Không tìm thấy mục phù hợp.','No matching entries.'));grid.append(empty);}
+        showDetails(selected,selected?.image??window.libraryPreviews?.cache.get(selected?.id));
+        const first=selected&&grid.querySelector('[data-entry="'+selected.id+'"]');
+        if(first&&!first.querySelector('img')&&matches.length===1)loadPreview(first);
     }
     function render(){
         heading.textContent=tr(text('THƯ VIỆN HÀNH TRÌNH','JOURNEY LIBRARY'));close.setAttribute('aria-label',tr(text('Đóng thư viện','Close library')));
-        progress.textContent=tr(text('Đã khám phá','Discovered'))+` ${Object.keys(records).length} / ${catalog.length}`;
+        progress.textContent=tr(text('Đã khám phá','Discovered'))+` ${Object.keys(records).length} / ${catalog.filter(item=>!item.reference).length}`;
         search.placeholder=tr(text('Tìm trong toàn bộ thư viện…','Search the whole library…'));search.setAttribute('aria-label',search.placeholder);
+        discovered.setAttribute('aria-pressed',String(discoveredOnly));
+        discovered.textContent=tr(text('Đã khám phá','Discovered'));
         tabs.replaceChildren();for(const [id,label] of Object.entries(categories)){
-            const b=document.createElement('button');b.type='button';b.dataset.category=id;b.textContent=tr(label);b.setAttribute('aria-pressed',String(category===id));b.onclick=()=>{category=id;render();};tabs.append(b);
+            const b=document.createElement('button');b.type='button';b.dataset.category=id;b.textContent=tr(label);b.setAttribute('aria-pressed',String(category===id));b.onclick=()=>{category=id;selected=null;query=search.value='';grid.scrollTop=0;render();};tabs.append(b);
         }
         lobbyLabel.textContent=tr(text('THƯ VIỆN','LIBRARY'));
         for(const book of books){book.title=tr(text('Thư viện (B)','Library (B)'));book.setAttribute('aria-label',book.title);}

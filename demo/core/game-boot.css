@@ -1,7 +1,7 @@
 #game-loading{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#081421;color:#eef6f6;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .35s ease}
 #game-loading[hidden]{display:none}#game-loading.boot-finished{opacity:0;pointer-events:none}
 .boot-scenery,.boot-shade{position:absolute;inset:0;pointer-events:none}
-.boot-scenery{background:#10283b url(../features/lobby/assets/background.jpg) center/cover no-repeat;transform:scale(1.025)}
+.boot-scenery{background:#10283b url(../features/lobby/assets/lunar-express.webp) center/cover no-repeat;transform:scale(1.025)}
 .boot-shade{background:linear-gradient(180deg,#030f2440 0%,#04132918 35%,#061529cc 76%,#04111cf5 100%)}
 .boot-content{position:relative;width:min(660px,84vw);text-align:center;margin-top:min(31vh,260px)}
 .boot-logo{display:block;width:min(550px,90%);height:auto;margin:0 auto 14px;filter:drop-shadow(0 5px 24px #000b)}

@@ -15,12 +15,7 @@ async function installTechnologyBase(){
     box('GreatHallBack',0,9,-30,90,18,2);box('GreatHallWest',-44,9,0,2,18,60);box('GreatHallEast',44,9,0,2,18,60);
     for(const s of [-1,1]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();box('GrandFacade',s*26,9,30,38,18,2,'white');box('RoyalPylon',s*39,17,27,7,34,7,'dark');box('PylonCrown',s*39,34,27,10,2,10,'gold',false);box('GlassGallery',s*26,12,31.1,25,7,.15,'glass',false);}
     box('EntranceArch',0,17,30,16,3,4,'gold');const roof=box('EngineeringRoof',0,19,0,92,2,64,'dark',true,true);ceilings.push({x0:cx-46,x1:cx+46,z0:cz-32,z1:cz+32,y:level+18});
-    for(const s of [-1,1]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(const z of [-18,12]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();box('InteriorColumn',s*31,8,z,2,16,2,'white');box('Fabricator',s*25,1.1,z,9,2.2,6,'dark');box('FabricatorScreen',s*25,2.3,z,7,.2,4,'screen',false);}}
-    box('CentralBlueprintDesk',0,1,-5,10,2,6,'dark');box('BlueprintDisplay',0,2.05,-5,8,.1,4,'screen',false);
-    const fabricatorRig=new THREE.Group();fabricatorRig.name='HolographicBoatFabricator';fabricatorRig.position.set(cx,level,cz-5);group.add(fabricatorRig);
-    const workScreen=group.getObjectByName('BlueprintDisplay');workScreen.rotation.x=-.28;
-    for(const side of [-1,1]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();box('FabricatorStatusRail',side*4.4,1.6,-5,.14,.14,5,'screen',false);for(const z of [-7,-3]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const joint=new THREE.Mesh(new THREE.SphereGeometry(.28,10,6),mats.gold);joint.position.set(side*4,2.3,z+5);fabricatorRig.add(joint);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,2.4,8),mats.white);arm.position.set(side*3.4,3.1,z+5);arm.rotation.z=side*.65;fabricatorRig.add(arm);}}
-    const hologram=new THREE.Mesh(new THREE.BoxGeometry(1.2,.3,2.5),new THREE.MeshBasicMaterial({color:0x69b8c5,wireframe:true,transparent:true,opacity:.7,depthWrite:false}));hologram.name='FabricatorBoatBlueprint';hologram.position.set(0,3.7,0);fabricatorRig.add(hologram);
+    for(const s of [-1,1])for(const z of [-18,12])box('InteriorColumn',s*31,8,z,2,16,2,'white');
     for(const side of [-1,1]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();for(const x of [10,24,37]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();box('FacadeRib',side*x,10,32,1.1,16,1.5,'gold',false);}}
     const spire=new THREE.Mesh(new THREE.CylinderGeometry(5,8,22,8),mats.dark);spire.name='RoyalTechnologySpire';spire.position.set(cx,level+31,cz-12);group.add(spire);cameraObstacles.push(spire);
     const dome=new THREE.Mesh(new THREE.ConeGeometry(7,10,8),mats.glass);dome.position.set(cx,level+47,cz-12);group.add(dome);cameraObstacles.push(dome);
@@ -33,9 +28,6 @@ async function installTechnologyBase(){
     function plaque(text,x,z){const c=document.createElement('canvas');c.width=1024;c.height=128;const p=c.getContext('2d');p.fillStyle='#1e2937';p.fillRect(0,0,1024,128);p.fillStyle='#b8b095';p.font='bold 42px sans-serif';p.textAlign='center';p.fillText(text,512,80);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(25,3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide}));mesh.position.set(cx+x,level+13,cz+z);group.add(mesh);}
     plaque('TRỤ SỞ CÔNG NGHỆ HOÀNG GIA',0,32.2);
     // Blender-authored three-module engineering bench, kept against the back wall.
-    for(const name of ['CentralBlueprintDesk','BlueprintDisplay','FabricatorStatusRail'])for(const mesh of group.children.filter(o=>o.name===name)){group.remove(mesh);const i=cameraObstacles.indexOf(mesh);if(i>=0)cameraObstacles.splice(i,1);}
-    for(const c of solids.filter(c=>c.name==='technology-CentralBlueprintDesk')){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1);solids.splice(solids.indexOf(c),1);}
-    group.remove(fabricatorRig);
     const workstation=createTreasuryModel('engineering_workstation');workstation.name='RoyalEngineeringWorkstation';workstation.position.set(cx-35,level,cz-26);group.add(workstation);cameraObstacles.push(...workstation.children);
     for(const [x,w,h,d]of [[-5.4,4.7,4.75,2.3],[0,6.15,5.8,2.05],[5.4,4.7,4.75,2.3]]){addBoxCollider(cx-35+x,cz-26,w,d,level,level+h,false);const c=colliders.at(-1);c.name='technology-engineering-console';solids.push(c);}
     function terminalDisplay(name,x,y,z,w,h,secondary=false){
@@ -48,11 +40,10 @@ async function installTechnologyBase(){
     }
     const terminal=terminalDisplay('CraftingComputerDisplay',0,3.55,.132,5.42,2.94);terminalDisplay('CraftingCADDisplay',4.45,2.95,-.008,1.96,1.24,true);
     const bench={id:'technology_fabricator',type:'technology_craft',pos:new THREE.Vector3(cx-38,level,cz-22),radius:5,prompt:'Mở bàn chế tạo công nghệ'};interactables.push(bench);
-    const resources=[];for(const [kind,x,z] of [['wood',-20,15],['scrap',20,15]]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();box('Supply_'+kind,x,.7,z,4,1.4,3,kind==='wood'?'rust':'gold');const item={id:'technology_supply_'+kind,type:'technology_supply',kind,pos:new THREE.Vector3(cx+x,level,cz+z+2),radius:3,prompt:kind==='wood'?'Lấy gỗ đóng thuyền ×8':'Thu hồi hợp kim ×4'};interactables.push(item);resources.push(item);}
     const contains=(x,z)=>Math.abs(x-cx)<68&&z>z0&&z<z0+m*step;
     function ceiling(x,z,previous,next){for(const c of ceilings)if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1&&previous+PLAYER_HEIGHT<=c.y+.02&&next+PLAYER_HEIGHT>c.y)next=Math.min(next,c.y-PLAYER_HEIGHT);return next;}
     function travel(){window.riverBoat?.packForTravel();if(window.moonRailway?.aboard)moonRailway.travel(0);fastTravelTo(cx,cz+39,'Trụ Sở Công Nghệ Hoàng Gia',window.worldSurface?.height(cx,cz+39)??level);}
     landmarksData.push({id:'technology_headquarters',name:'Trụ Sở Công Nghệ Hoàng Gia',x:cx,z:cz,color:'#8bafbc',icon:'⚙️'});
     const button=document.createElement('button');button.className='tour-btn';button.textContent='⚙️ Trụ Sở Công Nghệ';button.onclick=()=>{gameHUD.closePanels();travel();};document.querySelector('#hud-travel .hud-destinations').append(button);
-    window.technologyBase={group,terrain,contains,level,center:new THREE.Vector3(cx,level,cz),bench,workstation,resources,rocket,rocketColliders,cameraObstacles,solids,ceiling,travel,hologram,update(dt){hologram.rotation.y+=Math.min(dt,.1)*.3;}};
+    window.technologyBase={group,terrain,contains,level,center:new THREE.Vector3(cx,level,cz),bench,workstation,rocket,rocketColliders,cameraObstacles,solids,ceiling,travel};
 }

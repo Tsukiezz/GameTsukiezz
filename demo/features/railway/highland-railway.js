@@ -20,7 +20,30 @@ async function gradeHighlandRailTerrain(services,terrain,height,waterAt,plans=[]
 
 function finishMountainRailBridges(rail){
     const root=new THREE.Group();root.name='BlenderMountainSuspensionRail';rail.group.add(root);const spans=[];
-    for(const service of rail.services){let run=[];const flush=()=>{if(run.length>=18){const rows=run.filter((_,i)=>i%3===0).map(p=>({p:p.clone().add(new THREE.Vector3(0,-.8,0))}));const forward=rows.at(-1).p.clone().sub(rows[0].p);forward.y=0;forward.normalize();const side=new THREE.Vector3(forward.z,0,-forward.x);for(const row of rows)row.side=side;const group=new THREE.Group();group.name='MountainRailSuspension_'+spans.length;root.add(group);const details=finishSuspensionBridge(group,rows,side,rows[Math.floor(rows.length/2)].p,true);spans.push({group,rows,details});}run=[];};for(const p of service.points){if(p.x<-2470&&rail.isBridge(p)&&p.y-rail.terrainHeight(p.x,p.z)>8)run.push(p);else flush();}flush();}
+    for(const service of rail.services){
+        let run=[],kind=null;
+        function flush(){
+            if(run.length>=18){
+                const rows=run.filter((_,i)=>i%3===0).map(p=>({p:p.clone().add(new THREE.Vector3(0,-.8,0))}));
+                const forward=rows.at(-1).p.clone().sub(rows[0].p).setY(0).normalize();
+                const side=new THREE.Vector3(forward.z,0,-forward.x);
+                for(const row of rows)row.side=side;
+                const group=new THREE.Group();group.name=(kind==='strait'?'TsukiezzStraitRailSuspension_':'MountainRailSuspension_')+spans.length;
+                root.add(group);
+                const details=finishSuspensionBridge(group,rows,side,rows[Math.floor(rows.length/2)].p,true);
+                spans.push({group,rows,details,kind});
+            }
+            run=[];
+        }
+        for(const p of service.points){
+            const water=p.x>3200?window.whiteSea?.waterAt(p.x,p.z):null;
+            const next=water?.kind==='strait'?'strait':
+                p.x<-2470&&Math.max(Math.abs(p.x),Math.abs(p.z))<=3360&&rail.isBridge(p)&&p.y-rail.terrainHeight(p.x,p.z)>8?'mountain':null;
+            if(next!==kind){flush();kind=next;}
+            if(kind)run.push(p);
+        }
+        flush();
+    }
     return {root,spans};
 }
 

@@ -1,10 +1,10 @@
 # Hang mỏ liên vùng và sửa chuyển động
 
-Cập nhật 06/11/2026.
+Cập nhật 12/11/2026.
 
 ## Chơi và vào hang
 
-Mở `Tsuventure.exe`, đợi tải xong rồi CHƠI. Chọn **Địa điểm → Hang Mỏ Liên Vùng** hoặc tìm biểu tượng mỏ trên bản đồ M. Đi bộ theo dốc đá cuộn xuống, đi qua đường nối để vào mạng hang. **Không nhấn E để xuống hoặc lên, không chuyển vị trí.** Có thể đi tới cửa khác và đi bộ trở lên mặt đất.
+Mở `Tsuventure.exe`, đợi tải xong rồi bấm **CHƠI**. Chọn **Địa điểm → Hang Mỏ Liên Vùng** hoặc tìm biểu tượng mỏ trên bản đồ M. Đi bộ qua vòm đá và theo dốc xoắn xuống mạng hang. Trần hang mở đúng nơi dốc đi vào đường hầm chính. Có thể đi tới cửa khác rồi đi bộ trở lên mặt đất.
 
 
 **I → Vật phẩm hiếm → Đèn Pin Mặt Trời → Trang bị**, sau đó **L** bật/tắt. Thuốc Tiên Minh Quang trong mục Vật phẩm cho nhìn trong bóng tối **180 giây**, không cộng dồn thời gian. Ánh sáng nhìn đêm riêng của hang tắt khi hết hiệu lực. Đèn pin vẫn dùng độc lập; phần lớn hang tối nếu không có hiệu ứng hoặc nguồn sáng, một số nhánh có đuốc. Dơi là sinh vật cảnh quan hiền, được ghi nhận khi đến gần; mở thư viện B để xem ảnh model thật.
@@ -20,7 +20,11 @@ Mở `Tsuventure.exe`, đợi tải xong rồi CHƠI. Chọn **Địa điểm �
 
 ## Khoáng vật và rương
 
-Quặng vàng, kim cương, Krystal và Băng phiến có hàng riêng trong balo. Nhấn E ở cụm quặng để khai thác. Rương có tài nguyên thường ngẫu nhiên, xu vàng và khoáng vật. Quặng/rương lấy một lần, lưu độc lập trong `tsuventure_deep_caves_v1`; không đổi kho báu hoặc tiến độ mê cung cũ. CODE revision 5 bổ sung khoáng vật hang, giữ quy tắc duy nhất của đồ cũ.
+Có 25 mạch vàng, kim cương, Krystal, băng phiến và dầu. Đến gần mạch rồi nhấn **E** để khai thác. Quặng vào Balo dưới dạng thô và mạch tái xuất hiện ở vị trí khác sau 45–90 giây. Rương có thể chứa tài nguyên thường, xu và quặng thô. Khoáng vật từ bản lưu cũ được giữ ở dạng đã tinh luyện.
+
+Đưa quặng đến **Lò Nung Không Gian** trong Trụ Sở Công Nghệ. Chọn loại và số lượng, bấm **Bỏ quặng từ Balo vào lò** rồi **Bắt đầu nung**. Mỗi xu cho 100 giây nung. Lắp một động cơ vĩnh cửu để cấp điện lâu dài. Băng phiến, dầu, vàng, Krystal và kim cương cần lần lượt 10, 20, 25, 30 và 40 giây mỗi đơn vị. Mẻ nung tạm dừng khi hết điện và tiếp tục khi nạp thêm. Lò lưu ngăn nạp và tiến độ cùng kho quặng trong `tsuventure_deep_caves_v1`.
+
+Quặng dầu cho dầu hỏa theo tỉ lệ 1:1. Dùng 1 dầu hỏa tại bàn chế tạo để đóng 1 can, đủ cho Xe Mặt Trăng chạy 500 km.
 
 ## Các sửa khác trong cùng đợt
 

@@ -1,7 +1,7 @@
 /* Runs the real standalone WinForms/WebView2 app; no Chrome automation process. */
 const fs=require('fs'),path=require('path'),{spawn,execFileSync}=require('child_process'),assert=require('assert');
 const root=path.resolve(__dirname,'../..'),area=path.join(root,'.runtime/native-desktop/checks'),client=path.join(area,'client-'+Date.now());fs.mkdirSync(client,{recursive:true});
-const exe=path.join(client,'Tsuventure.exe');fs.copyFileSync(path.join(root,'Tsuventure.exe'),exe);
+const exe=path.join(client,'Tsuventure.exe');fs.copyFileSync(path.join(root,'downloads/Tsuventure.exe'),exe);
 const progress=path.join(client,'isolated-save.json'),profile=path.join(client,'isolated-profile'),port=Number(process.env.NATIVE_VERIFY_PORT||8896),debug=Number(process.env.NATIVE_VERIFY_DEBUG_PORT||9456);
 fs.writeFileSync(progress,JSON.stringify({format:'tsuventure-save',version:1,values:{tsukiezz_graphics_profile:'low',tsuventure_native_probe:'preserved',tsuventure_gift_code_v1:JSON.stringify({claimed:true,unique:{wings:1,flashlight:1,ancientFragment:1}})}}));
 if(process.env.NATIVE_VERIFY_SEED_FILE){const seed=JSON.parse(fs.readFileSync(progress));Object.assign(seed.values,JSON.parse(fs.readFileSync(path.resolve(root,process.env.NATIVE_VERIFY_SEED_FILE))));fs.writeFileSync(progress,JSON.stringify(seed));}
@@ -18,6 +18,29 @@ async function close(){if(ws?.readyState===1){await cdp('Runtime.evaluate',{expr
  await start();await cdp('Emulation.setFocusEmulationEnabled',{enabled:true});check('Native app owns its window and WebView2 endpoint',!!ws&&child.exitCode===null);
  const version=await cdp('Browser.getVersion');check('Embedded engine is Microsoft WebView2',version.product.includes('Edg')||version.userAgent.includes('Edg'),version);
  check('Desktop bridge restores the isolated save',await evaluate("window.tsuventureDesktop?.host==='webview2'&&['preserved','after-play'].includes(localStorage.getItem('tsuventure_native_probe'))"));
+ if(process.env.NATIVE_ACCOUNT_CREDENTIAL_FILE){
+  const credentials=JSON.parse(fs.readFileSync(path.resolve(root,process.env.NATIVE_ACCOUNT_CREDENTIAL_FILE),'utf8'));
+  check('Game login blocks world construction before authentication',await evaluate("!tsuventureAccount.user&&!gameBoot.ready&&!window.scene&&!document.getElementById('account-screen').hidden"));
+  await evaluate(`(()=>{const form=document.getElementById('account-form');form.elements.username.value=${JSON.stringify(credentials.username)};form.elements.password.value=${JSON.stringify(credentials.password)};form.requestSubmit();})()`);
+  for(let i=0;i<200&&!await evaluate('Boolean(tsuventureAccount.user)');i++){
+   const failure=await evaluate("document.getElementById('account-error').hidden?'':document.getElementById('account-error').textContent");
+   if(failure)throw Error(failure);
+   await pause(100);
+  }
+  check('Username and password authenticate through the desktop proxy',await evaluate('Boolean(tsuventureAccount.user)'));
+ }
+
+ if(process.env.NATIVE_VERIFY_EARLY_PLAY==='1'){
+  const before=await evaluate(`({ready:!!window.gameBoot?.ready,loaderHidden:document.getElementById('game-loading').hidden,
+    homeVisible:!document.getElementById('home-screen').classList.contains('hidden'),
+    backdrop:getComputedStyle(document.getElementById('home-screen')).backgroundImage})`);
+  check('Train lobby is visible while the world loads',!before.ready&&before.loaderHidden&&before.homeVisible&&before.backdrop.includes('lunar-express.webp'),before);
+  await evaluate("document.getElementById('btn-play-game').click()");
+  check('Early Play opens actual loading progress',await evaluate("!document.getElementById('game-loading').hidden"));
+  await ready();await pause(450);
+  check('Queued Play enters automatically when ready',await evaluate('gameState.isPlaying'));
+  await evaluate('returnToHome()');
+ }
  await ready();await pause(800);check('Standalone game loads into the lobby',await evaluate("!gameState.isPlaying&&gameBoot.ready&&!!renderer&&!!moonRailway&&!document.getElementById('home-screen').classList.contains('hidden')&&!document.getElementById('game-hud').classList.contains('active')"));
  await require('../tests/verify_lobby_layout.js').verifyLobby({cdp,evaluate,check,output:area});
  await cdp('Emulation.clearDeviceMetricsOverride');
@@ -31,7 +54,10 @@ async function close(){if(ws?.readyState===1){await cdp('Runtime.evaluate',{expr
   check('No lobby startup runtime exceptions',errors.length===0,errors);
   await close();check('Lobby test closes its own EXE cleanly',child.exitCode===0);assert(checks.every(c=>c.ok));return;
  }
- if(process.env.NATIVE_VERIFY_SCRIPT){const report=await evaluate(fs.readFileSync(path.resolve(root,process.env.NATIVE_VERIFY_SCRIPT),'utf8'));checks.push(...report.checks);const output=path.resolve(root,process.env.NATIVE_VERIFY_OUTPUT||'.runtime/native-feature-checks');fs.mkdirSync(output,{recursive:true});for(const [name,data]of Object.entries(report.views||{}))fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(data.split(',')[1],'base64'));delete report.views;if(report.captures){for(const [name,expression]of Object.entries(report.captures)){await evaluate(expression);await pause(650);const capture=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(capture.data,'base64'));}delete report.captures;}fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({report,errors},null,2));check('No native feature runtime exceptions',errors.length===0,errors);await close();if(report.restartProbe){await start();check('Feature progress survives EXE close and reopen',await evaluate(report.restartProbe));await close();}assert(checks.every(c=>c.ok));return;}
+ if(process.env.NATIVE_VERIFY_SCRIPT){const report=await evaluate(fs.readFileSync(path.resolve(root,process.env.NATIVE_VERIFY_SCRIPT),'utf8'));checks.push(...report.checks);const output=path.resolve(root,process.env.NATIVE_VERIFY_OUTPUT||'.runtime/native-feature-checks');fs.mkdirSync(output,{recursive:true});for(const [name,data]of Object.entries(report.views||{}))fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(data.split(',')[1],'base64'));delete report.views;for(const [name,data]of Object.entries(report.assets||{})){
+ if(path.basename(name)!==name)throw Error('Invalid asset name');
+ fs.writeFileSync(path.join(output,name),data);
+ }delete report.assets;if(report.captures){for(const [name,expression]of Object.entries(report.captures)){await evaluate(expression);await pause(650);const capture=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(capture.data,'base64'));}delete report.captures;}fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({report,errors},null,2));check('No native feature runtime exceptions',errors.length===0,errors);await close();if(report.restartProbe){await start();check('Feature progress survives EXE close and reopen',await evaluate(report.restartProbe));await close();}assert(checks.every(c=>c.ok));return;}
  check('No Google fonts or remote runtime scripts',await evaluate("![...document.querySelectorAll('script[src],link[href]')].some(e=>/^https?:/.test(e.getAttribute('src')||e.getAttribute('href'))&&new URL(e.src||e.href).origin!==location.origin)"));
  check('Native controls preserve six trains and inventory',await evaluate("moonRailway.trains.length===6&&document.querySelectorAll('#modal-backpack .backpack-item').length>10"));
  await evaluate("localStorage.setItem('tsuventure_native_probe','after-play')");await pause(1300);check('Gameplay saves are mirrored to a regular file',JSON.parse(fs.readFileSync(progress)).values.tsuventure_native_probe==='after-play');

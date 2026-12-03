@@ -81,6 +81,15 @@ __pycache__/
 /demo/verification/
 /demo/*.png
 /.runtime/
+/.venv/
+**/.vercel/
+**/.env
+**/.env.local
+**/.env.production
+**/admin-credentials.txt
+*.mdf
+*.ldf
+*.bak
 
 # Blender preview caches (safe to regenerate)
 **/.thumbnails/

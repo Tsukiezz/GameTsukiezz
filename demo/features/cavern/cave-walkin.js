@@ -1,8 +1,34 @@
 /* Continuous walkable mine descents. No interaction, teleport or position reset. */
+function mineConnectorRoute(spot,landing){
+ const radius=14,center=new THREE.Vector3(spot.x+radius,0,spot.z-16);
+ const startAngle=Math.atan2(-20,-radius),targetAngle=Math.atan2(landing.z-center.z,landing.x-center.x);
+ const turn=Math.atan2(Math.sin(targetAngle-startAngle),Math.cos(targetAngle-startAngle));
+ const route=[new THREE.Vector3(spot.x,0,spot.z-16)];
+ for(let i=0,n=Math.max(1,Math.ceil(Math.abs(turn)/.12));i<=n;i++){
+  const a=startAngle+turn*i/n;
+  route.push(new THREE.Vector3(center.x+Math.cos(a)*(radius+12),0,center.z+Math.sin(a)*(radius+12)));
+ }
+ route.push(landing);
+ return route;
+}
+
+function mineDescentPoints(spot,start,bottom){
+ const radius=14,mouth=new THREE.Vector3(spot.x,spot.y-8,spot.z-16);
+ const center=mouth.clone().add(new THREE.Vector3(radius,0,0));
+ const points=Array.from({length:13},(_,i)=>start.clone().lerp(mouth,i/12));
+ const turns=Math.max(1,Math.ceil((mouth.y-bottom)/26)),steps=turns*72;
+ for(let i=1;i<=steps;i++){
+  const a=Math.PI+i/steps*turns*Math.PI*2,variation=Math.sin(i/steps*Math.PI)*.35;
+  points.push(new THREE.Vector3(center.x+Math.cos(a)*radius,
+   THREE.MathUtils.lerp(mouth.y,bottom,i/steps),center.z+Math.sin(a)*(radius+variation)));
+ }
+ return points;
+}
+
 async function installCaveWalkin(){
  const cave=undergroundNetwork,root=new THREE.Group();root.name='ContinuousStoneMineDescents';scene.add(root);
  const paths=[],cells=new Map(),size=12,half=1.72,geometries=[],openings=[];
- const stone=cave.chunks[0].mesh.children[0].material;
+ const stone=cave.stoneMaterial;
  const entryStone=new THREE.MeshStandardMaterial({color:0x606568,roughness:1,side:THREE.DoubleSide,vertexColors:true});
  const roofRay=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,30),roofHits=[];
  function fitPortal(entry,start){
@@ -40,7 +66,12 @@ async function installCaveWalkin(){
   const top=portalTop(x,z);
   return Number.isFinite(top)&&y>=top-MAX_STEP_HEIGHT-.01&&top>worldSurface.height(x,z)+.04?top:-Infinity;
  }
- function surfaceSolid(x,z,y){
+ function surfaceSolid(x,z,y,r){
+  for(const {mouth} of cave.entrances){
+   const p=mouth.position;
+   if(Math.abs(x-p.x)+r<half&&z>=p.z-.3&&z<=p.z+1.2&&
+      y>=p.y-.5&&y+PLAYER_HEIGHT<p.y+3.65)return false;
+  }
   const top=portalTop(x,z);
   return y<top-MAX_STEP_HEIGHT&&y+PLAYER_HEIGHT>worldSurface.height(x,z)-.04;
  }
@@ -71,13 +102,9 @@ async function installCaveWalkin(){
   }}
  function meshFor(buffer,name,material=stone){if(!buffer.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(buffer.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(buffer.uv,2));if(buffer.colors)g.setAttribute('color',new THREE.Float32BufferAttribute(buffer.colors,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,material);m.name=name;m.layers.enable(3);m.castShadow=m.receiveShadow=true;root.add(m);geometries.push(m);return m;}
  for(const e of cave.entrances){if(gameBoot.shouldYield())await gameBoot.yield();
-  const p=e.spot,points=[],start=new THREE.Vector3(p.x,worldSurface.height(p.x,p.z+8),p.z+8),mouth=new THREE.Vector3(p.x,p.y-8,p.z-16),radius=14,center=new THREE.Vector3(p.x+radius,0,p.z-16),bottom=cave.floor(mouth.x,mouth.z);
-  for(let i=0;i<=12;i++)points.push(start.clone().lerp(mouth,i/12));
-  const turns=Math.max(1,Math.ceil((mouth.y-bottom)/26)),steps=turns*72;
-  for(let i=1;i<=steps;i++){const a=Math.PI+i/steps*turns*Math.PI*2,variation=Math.sin(i/steps*Math.PI)*.35;points.push(new THREE.Vector3(center.x+Math.cos(a)*radius,THREE.MathUtils.lerp(mouth.y,bottom,i/steps),center.z+Math.sin(a)*(radius+variation)));}
+  const p=e.spot,points=e.descentPoints.slice(),start=points[0];
   e.connectorStart=points.length-1;
-  const last=points.at(-1),target=e.landing.clone(),route=[last],startAngle=Math.atan2(-20,-radius),targetAngle=Math.atan2(target.z-center.z,target.x-center.x),turn=Math.atan2(Math.sin(targetAngle-startAngle),Math.cos(targetAngle-startAngle));
-  for(let i=0,n=Math.max(1,Math.ceil(Math.abs(turn)/.12));i<=n;i++){const a=startAngle+turn*i/n;route.push(new THREE.Vector3(center.x+Math.cos(a)*(radius+12),0,center.z+Math.sin(a)*(radius+12)));}route.push(target);
+  const route=e.connectorRoute;
   for(let j=1;j<route.length;j++){const a=route[j-1],b=route[j],n=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/1));for(let i=1;i<=n;i++){const q=a.clone().lerp(b,i/n);q.y=cave.floor(q.x,q.z);points.push(q);}}
   const segments=[],buffer={p:[],uv:[]},entranceRock={p:[],uv:[],colors:[]};
   const cross=[[-half,0],[-half-.35,1],[-half-.2,2.5],[-.87,4.04],[0,4.57],[.87,4.04],[half+.2,2.5],[half+.35,1],[half,0]];

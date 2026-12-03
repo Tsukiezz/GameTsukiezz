@@ -1,5 +1,6 @@
 /* Each departure is a continuous siding move followed by ordinary main-line service. */
-function installReserveDispatch({rail, station, reserves, root, world, cameraObstacles, solids}) {
+function installReserveDispatch({rail, station, reserves, root, world, cameraObstacles, solids, insideHall}) {
+    const canDispatch=()=>gameState.isPlaying&&!gameState.inDialogue&&!rail.aboard&&insideHall(playerGroup.position);
     const queue = [];
     const dialog = createTerminalDialog('modal-reserve-dispatch');
     const bridges = new THREE.Group();
@@ -199,13 +200,14 @@ function installReserveDispatch({rail, station, reserves, root, world, cameraObs
     }
 
     function request(reserve) {
-        if (!reserves.includes(reserve) || reserve.status !== 'parked') return false;
+        if (!canDispatch() || !reserves.includes(reserve) || reserve.status !== 'parked') return false;
         setStatus(reserve, 'queued');
         queue.push(reserve);
         showNotification('Tàu ' + reserve.name + ' đang chờ tín hiệu nhập tuyến chính.');
         return true;
     }
     function cancel(reserve) {
+        if(!canDispatch())return false;
         const index = queue.indexOf(reserve);
         if (index < 0) return;
         queue.splice(index, 1);
@@ -214,8 +216,7 @@ function installReserveDispatch({rail, station, reserves, root, world, cameraObs
     }
 
     function pointAt(event) {
-        if (!root.visible || !gameState.isPlaying || gameState.inDialogue || rail.aboard || document.querySelector('.modal-overlay.active')) return false;
-        if (playerGroup.position.distanceTo(root.position) > 115) return false;
+        if (!root.visible || !canDispatch() || document.querySelector('.modal-overlay.active')) return false;
         const rect = renderer.domElement.getBoundingClientRect();
         if (window.gameMouse?.captured) mouse.set(0, 0);
         else mouse.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
@@ -319,14 +320,14 @@ function installReserveDispatch({rail, station, reserves, root, world, cameraObs
         showNotification('Tàu ' + reserve.name + ' đã vào tuyến chính.');
     }
     function requestRest(reserve) {
-        if (!reserves.includes(reserve) || reserve.status !== 'active' || !rail.trains.includes(reserve.train) || rail.aboard && rail.activeTrain === reserve.train) return false;
+        if (!canDispatch() || !reserves.includes(reserve) || reserve.status !== 'active' || !rail.trains.includes(reserve.train)) return false;
         reserve.train.returnToDepot = true;
         setStatus(reserve, 'returnQueued');
         return true;
     }
 
     function keepRunning(reserve) {
-        if (reserve.status !== 'returnQueued') return false;
+        if (!canDispatch() || reserve.status !== 'returnQueued') return false;
         reserve.train.returnToDepot = false;
         setStatus(reserve, 'active');
         return true;
@@ -383,11 +384,13 @@ function installReserveDispatch({rail, station, reserves, root, world, cameraObs
     fleet.overlay.querySelector('.terminal-dialog').classList.add('terminal-fleet');
     const toolbar = document.createElement('button');
     toolbar.type = 'button';
+    toolbar.id = 'terminal-fleet-button';
     toolbar.className = 'hud-action';
     toolbar.textContent = '🚦';
     toolbar.title = 'U · Điều độ tàu';
     toolbar.setAttribute('aria-label','Điều độ tàu');
     toolbar.onclick = openFleet;
+    toolbar.hidden = true;
     document.querySelector('.hud-actions').append(toolbar);
     window.addEventListener('keydown',event=>{
         if(event.key.toLowerCase()!=='u'||event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.target.closest?.('input, textarea, select'))return;
@@ -397,7 +400,7 @@ function installReserveDispatch({rail, station, reserves, root, world, cameraObs
     });
 
     function openFleet() {
-        if (!gameState.isPlaying || gameState.inDialogue || rail.aboard) return false;
+        if (!canDispatch()) return false;
         fleet.open('Điều độ toàn bộ đoàn tàu', 'Sáu đoàn chính luôn phục vụ. Tàu dự bị về bến theo đường nhập từ phía sau.', [
             ['Cho tất cả tàu dự bị chạy', () => { for (const r of reserves) if (r.status === 'returnQueued') keepRunning(r); else request(r); openFleet(); }],
             ['Cho tất cả tàu dự bị về nghỉ', () => { for (const r of reserves) if (r.status === 'queued') cancel(r); else requestRest(r); openFleet(); }]
@@ -408,6 +411,13 @@ function installReserveDispatch({rail, station, reserves, root, world, cameraObs
 
     let fleetSignature = '';
     function refreshFleet() {
+        const allowed=canDispatch();
+        toolbar.hidden=!allowed;
+        if(!allowed){
+            if(fleet.overlay.classList.contains('active'))fleet.close();
+            if(dialog.overlay.classList.contains('active'))dialog.close();
+            return;
+        }
         if (!fleet.overlay.classList.contains('active')) return;
         const main=rail.trains.filter(t => !t.id.startsWith('reserve-'));
         const next=main.map(t=>t.state+':'+Boolean(t.waitingForSignal)).join(',')+';'+reserves.map(r=>r.status).join(',');
@@ -444,5 +454,5 @@ function installReserveDispatch({rail, station, reserves, root, world, cameraObs
         }
     }
 
-    return {queue, bridges, request, requestRest, openFleet, refreshFleet, returnGap, tryReturn, pointAt, update, signalGap, accelerate, get joining() { return departure; }};
+    return {queue, bridges, request, requestRest, openFleet, refreshFleet, returnGap, tryReturn, pointAt, update, signalGap, accelerate, canDispatch, get joining() { return departure; }};
 }

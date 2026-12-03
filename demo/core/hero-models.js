@@ -9,6 +9,10 @@ const DEFAULT_HERO = 'space_moon_ninja';
 const HERO_ALIASES = {hamster:DEFAULT_HERO,ninja_yinyang:DEFAULT_HERO,rabbit:'ocean_queen',dragon_knight:'millennium_dragon',kingkong:'monkey_king'};
 const heroModels = new Map();
 const collectionMeshes = new Map(), collectionMaterials = new Map();
+const outfitJoints = new Set([
+    'body','arm_L','arm_R','forearm_L','forearm_R','hand_L','hand_R',
+    'leg_L','leg_R','shin_L','shin_R','foot_L','foot_R'
+]);
 
 function heroSkinId(type) {
     return Object.hasOwn(HERO_SKINS,type)?type:Object.hasOwn(HERO_ALIASES,type)?HERO_ALIASES[type]:null;
@@ -47,6 +51,7 @@ function mountCollectionParts(type,bones) {
         const joint = bones[part[0]];
         if (!joint) continue;
         const mesh = collectionMesh(part);
+        mesh.layers.mask=joint.layers.mask;
         joint.add(mesh);
         parts.push(mesh);
     }
@@ -82,7 +87,8 @@ function buildCollectionModel(type,articulated=true) {
         model.swordArm = bones.arm_R;
     }
     model.userData.bones = bones;
-    mountCollectionParts(type,bones);
+    const pieces=mountCollectionParts(type,bones);
+    if (Object.hasOwn(HERO_SKINS,type)) model.userData.outfitBase=pieces.filter(piece=>outfitJoints.has(piece.parent.name));
     return model;
 }
 

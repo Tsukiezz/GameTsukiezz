@@ -1,5 +1,13 @@
 # Blender MCP trên máy này
 
+## Dựng mẫu cho Tsuventure
+
+Bộ [Blender Skills](https://github.com/arjun988/blender-skills) được cài trong thư mục `~/.codex/skills/blender-skills` từ commit `904f095d8f36a6e72adaebb08d07f884a074743d`.
+
+1. Với ảnh mẫu hoặc bản cũ người chơi muốn giữ, chốt dáng tổng thể, tỷ lệ và các chi tiết nhận diện trước. So sánh bản dựng khối ở cùng góc nhìn rồi mới làm vật liệu và chi tiết.
+2. Kiểm tra mẫu từ chính diện, góc ba phần tư và khoảng cách thường thấy trong game. Với nhân vật, xem thêm tư thế chuyển động và điểm tiếp giáp ở cổ, vai, tay, chân khi mang trang bị.
+3. Dùng đường xuất hiện tại của từng tài sản. Với bộ nhân vật Tsuventure, xuất từ Blender theo các khớp hiện có rồi xem lại trong Three.js dưới ánh sáng trong game. Có thể chạy script Blender ở chế độ nền khi làm với các bộ dựng có sẵn.
+
 ## Cấu hình đã kiểm tra ngày 25/10/2026
 
 - Blender đang dùng: **`E:\blender.exe`**, kết nối trực tiếp qua **127.0.0.1:9876**.

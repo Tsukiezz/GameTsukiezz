@@ -6,7 +6,7 @@
  const reset=()=>{skills.pause();gameState.isPlaying=true;gameState.inDialogue=false;gameState.health=100;gameState.armor=100;for(const s of Object.values(skills.states))s.cooldown=999;for(const m of lakeMonsters.actors){m.health=m.maxHealth;m.state='pursue';m.timer=0;m.cooldown=999;m.yaw=0;}place(l.x,l.waterY-.5,l.z+50);tick(d=>{lakeMonsters.update(d);skills.update(d);},3.2);};
  check('Mountain and sabertooth come from Blender',BACH_KHUYET_DATA.source==='Blender'&&mount.data.tiger.pieces.length>=30);
  check('Monumental 600m massif with 200m summit',mount.data.terrain.n*mount.data.terrain.step===600&&Math.max(...mount.data.terrain.heights)>200);
- check('Subordinate peaks, hundreds of details and rare mineral sites',mount.data.placements.length>450&&mount.data.ores.length===12);
+ check('Subordinate peaks, hundreds of details and the Sukas treasure',mount.data.placements.length>450&&!mount.data.ores&&Boolean(mount.relic.item));
  check('Fast travel destination is in the actual HUD',!!document.getElementById('btn-travel-bach-khuyet'));
  mount.travel();check('Mountain travel lands on actual ground',Math.abs(playerGroup.position.y-mount.ground(playerGroup.position.x,playerGroup.position.z))<.001);
  const oldTiger=mount.tiger.group.position.clone();mount.tigerCollider.disabled=true;let maxError=0,blocked=0,steps=0;
@@ -49,7 +49,11 @@
  check('Sabertooth telegraphs its bleeding bite',tiger.state==='bite'&&mount.marker.visible);tick(d=>mount.update(d),1.3);check('Special bite damages armor and applies finite bleeding',gameState.armor===60&&!!skills.bleed,{armor:gameState.armor,bleed:skills.bleed});
  tick(d=>skills.update(d),2.2);check('Bleeding ticks hurt health independently of armor',gameState.health<100&&gameState.armor===60,{health:gameState.health});tick(d=>skills.update(d),6.1);check('Bleeding expires rather than staying forever',!skills.bleed);
  skills.applyBleed();openModal('modal-settings');check('Opening settings clears damage-over-time effects',!skills.bleed&&!skills.captured);closeModal('modal-settings');
- const ore=interactables.find(i=>i.type==='mountain_ore'&&!i.collected);if(ore){place(ore.pos.x,ore.pos.y,ore.pos.z);const before=mount.inventory[ore.kind];mount.interact(ore);mount.interact(ore);check('Ore collected once, visible in backpack and persisted',mount.inventory[ore.kind]===before+1&&!mount.oreModels.get(ore.id).visible&&document.getElementById('mountain-minerals').textContent.includes(String(before+1))&&JSON.parse(localStorage.getItem('tsuventure_mountain_ores_v1'))[ore.kind]===before+1);}
+ const relic=mount.relic,ore=relic.item;
+ if(!ore.collected){
+  place(ore.pos.x,ore.pos.y,ore.pos.z);mount.interact(ore);mount.interact(ore);
+  check('Sukas collected once, visible in backpack and persisted',relic.owned&&!relic.meteor.visible&&relic.row.textContent.includes('1 / 1')&&JSON.parse(localStorage.getItem('tsuventure_sukas_v1')).owned);
+ }
  skills.applyBleed();gameState.armor=0;gameState.health=1;tick(d=>skills.update(d),1.2);check('Fatal bleed respawns safely and clears effects',gameState.health===100&&!skills.bleed&&!skills.captured);
  mount.tiger.group.position.copy(oldTiger);mount.travel();return {results};
 })()

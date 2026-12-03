@@ -1,8 +1,56 @@
+const monsterRevivals=(()=>{
+    const delay=60*60*1000,key='tsuventure_encounters_v1',actors=[];
+    let state={};
+    try{
+        const saved=JSON.parse(localStorage.getItem(key)||'{}');
+        for(const [id,at] of Object.entries(saved||{}))if(Number.isFinite(at)&&at>=0)state[id]=at;
+        const guide=JSON.parse(localStorage.getItem('tsuventure_field_guide_v1')||'{}');
+        for(const id of ['forest_guardian','candy_cavity'])
+            if(guide?.[id]?.defeated&&!Object.hasOwn(state,id))state[id]=0;
+    }catch{}
+    function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
+    function defeat(id,reward){
+        const first=!Object.hasOwn(state,id);
+        state[id]=Date.now()+delay;
+        save();
+        if(first)reward?.();
+    }
+    function track(id,actor,reset){
+        const position=actor.position??actor.group.position,home=position.clone(),rotation=actor.group.rotation.clone();
+        const initial={};
+        for(const field of ['state','timer','cooldown','specialCooldown','breathCooldown','ballCooldown','route','phase','destination','target','attackTarget','path','repath'])
+            if(Object.hasOwn(actor,field))initial[field]=actor[field]?.clone?.()??actor[field];
+        if(state[id]>Date.now()){
+            actor.health=0;actor.state='dead';actor.group.visible=false;
+            if(actor.collider)actor.collider.disabled=true;
+        }
+        actors.push({id,actor,revive(){
+            for(const [field,value] of Object.entries(initial))actor[field]=value?.clone?.()??(Array.isArray(value)?value.slice():value);
+            actor.health=actor.maxHealth;position.copy(home);actor.group.position.copy(home);actor.group.rotation.copy(rotation);
+            actor.group.visible=true;
+            if(actor.collider)actor.collider.disabled=false;
+            reset?.();
+        }});
+    }
+    function update(now=Date.now()){
+        for(const {id,actor,revive} of actors){
+            if(actor.health>0)continue;
+            if(!state[id])defeat(id);
+            else if(state[id]>0&&state[id]<=now){state[id]=0;save();revive();}
+            else if(state[id]===0)defeat(id);
+        }
+    }
+    function ready(id,now=Date.now()){return !(state[id]>now);}
+    return {delay,track,defeat,update,ready};
+})();
+
         function animate() {
             requestAnimationFrame(animate);
             const delta = clock.getDelta();
             const safeDt = Math.min(delta, 0.05);
-            window.moonveilPalace?.update(safeDt);window.weaponSystem?.update(safeDt);window.gearSystem?.update(safeDt);window.progressionLoot?.update(safeDt);
+            monsterRevivals.update();
+            window.moonveilPalace?.update(safeDt);window.weaponSystem?.update(safeDt);window.voidMerchant?.update(safeDt);window.relicSkills?.update(safeDt);window.trainAudio?.update(safeDt);window.gearSystem?.update(safeDt);window.progressionLoot?.update(safeDt);
+            window.spaceSmelter?.tick(delta);
             window.actorAnimation?.beginFrame();
             window.forestAudio?.update();
             window.grandTerminal?.update(safeDt);window.stationMobility?.update(safeDt);
@@ -141,11 +189,12 @@
                 // Handle speed buff
                 if (speedBuffTimer > 0) speedBuffTimer -= delta;
                 const buffMultiplier=((speedBuffTimer>0)?1.4:1.0)*(window.evilCavern?.speedMultiplier||1)*(window.romanArena?.tournament?.movementMultiplier||1);
-                playerSurvival.update(safeDt,window.riverBoat?.aboard?false:isMoving);
+                playerSurvival.update(safeDt,!window.riverBoat?.aboard&&!window.lunarRover?.aboard&&isMoving);
                 const currentSpeed = ((window.snowQueen?.frozen||window.candyRealm?.hypnotized)?0:1) * (window.crystalWings?.flying?crystalWings.speed:playerSurvival.speed) * buffMultiplier;
 
                 // Auto-standup if sitting and player starts moving or jumps
-                if (isSitting && (isMoving || keys.jump)) {
+                if (isSitting && !window.lunarRover?.aboard && (isMoving || keys.jump)) {
+                    window.stationMobility?.standBench();
                     isSitting = false;
                     const sitBtn = document.getElementById('btn-toggle-sit');
                     if (sitBtn) {
@@ -179,10 +228,12 @@
 
                 // Highway glowing crystals are rendered with high-performance GPU instancing
 
-                const motion=heroMotion.step(inputX,inputZ,currentSpeed,safeDt);
+                const driving=window.lunarRover?.aboard;
+                const motion=driving?{moving:false,speed:0,turn:0,forward:0,strafe:0}:heroMotion.step(inputX,inputZ,currentSpeed,safeDt);
+                if(driving)lunarRover.drive(safeDt);
                 if(motion.moving&&!playerSurvival.swimming&&isGrounded){walkCycle+=motion.speed*safeDt*(keys.shift?18:11.5);if(Math.abs(Math.sin(walkCycle))>.97)emitFootstepSparkle(playerGroup.position.x,playerGroup.position.y,playerGroup.position.z);}
                 if(window.forestGuardian?.rooted){keys.jump=false;keys.swimUp=false;}
-                updatePlayerVertical(safeDt);
+                if(!driving)updatePlayerVertical(safeDt);
                 window.lakeMonsters?.update(safeDt);
                 window.forestGuardian?.update(safeDt);
                 window.forestWildlife?.update(safeDt);
@@ -277,7 +328,11 @@
                 if (inCastle || inArena || window.evilCavern?.inside()) {
                     camera.position.copy(clipCastleCamera(playerGroup.position.clone().add(new THREE.Vector3(0, 0.45, 0)), camera.position));
                 }
-                if(!inCastle)camera.position.copy(window.mapVisualRepair?.clipCamera(playerGroup.position.clone().add(new THREE.Vector3(0,.45,0)),camera.position)||camera.position);
+                if(!inCastle){
+                    const focus=playerGroup.position.clone().add(new THREE.Vector3(0,.45,0));
+                    camera.position.copy(window.mapVisualRepair?.clipCamera(focus,camera.position)||camera.position);
+                    if(window.icePalace)camera.position.copy(icePalace.clipCamera(focus,camera.position));
+                }
                 camera.lookAt(camera.position.clone().add(castleLookDirection(heroMotion.state.yaw,heroMotion.state.pitch)));
             } else if (!gameState.isPlaying) {
                 // Atmospheric cinematic camera slow orbit around the moonlit ruins for Home Screen
@@ -287,7 +342,9 @@
             }
 
             window.moonRailway?.updateCamera();
-            if(document.getElementById('modal-terminal-fleet')?.classList.contains('active'))window.moonRailway?.update(safeDt);
+            const atlasOpen=window.worldAtlas?.atlas.classList.contains('active');
+            if(atlasOpen||document.getElementById('modal-terminal-fleet')?.classList.contains('active'))window.moonRailway?.update(safeDt);
+            if(atlasOpen)worldAtlas.tick(safeDt);
             window.explorationUpdate?.updateCamera();
             window.playerExperience?.update(Math.min(delta,.1));
             window.backpack?.update(Math.min(delta,.1));
@@ -314,5 +371,6 @@
             if(gameState.isPlaying&&window.undergroundNetwork)camera.position.copy(undergroundNetwork.clipView(playerGroup.position,camera.position));
             window.worldWeather?.environment();
             renderer.render(scene, camera);
+            window.heroMotion?.firstPerson(safeDt);
         }
 

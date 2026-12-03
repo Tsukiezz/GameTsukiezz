@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#0c2334">
     <meta name="apple-mobile-web-app-title" content="Tsuventure">
     <link rel="stylesheet" href="features/arena/arena-tournament.css?v=83af43d86974">
-    <link rel="stylesheet" href="features/inventory/backpack.css?v=e2432cefd2bd">
+    <link rel="stylesheet" href="features/inventory/backpack.css?v=a6d1e9273d45">
     <link rel="stylesheet" href="features/mountain/bach-khuyet.css?v=ae4ee76114a8">
     <link rel="stylesheet" href="features/river/thermal-river.css?v=002afe28b8d6">
     <link rel="stylesheet" href="features/cavern/evil-cavern.css?v=e71edfb4927f">
@@ -1028,23 +1028,38 @@
         body.lightweight * { backdrop-filter: none !important; }
         body.lightweight .ambient-glow { display: none; }
     </style>
-    <link rel="stylesheet" href="features/lobby/lobby.css?v=ad2fcb80b378">
-    <link rel="stylesheet" href="features/hud/game-hud.css?v=23ef049ccb0d">
+    <link rel="stylesheet" href="features/lobby/lobby.css?v=10163f1a53d8">
+    <link rel="stylesheet" href="features/hud/game-hud.css?v=a1b3ef238d0e">
 <style>.hud-touch-actions.has-flashlight{display:grid;grid-template-columns:repeat(3,44px)}</style>
     <link rel="stylesheet" href="features/void/void-update.css?v=4aac41085464">
     <link rel="stylesheet" href="features/inventory/inventory-art.css?v=07efb3160fe5">
-    <link rel="preload" as="image" href="features/lobby/assets/background.jpg?v=16c86e9ba9e9">
-    <link rel="stylesheet" href="core/game-boot.css?v=20dc50fbf5bf">
-    <script src="core/game-boot.js?v=dfb4f271231b" defer data-boot-manifest="core/boot-manifest.json?v=aa2ec289b503"></script>
-<link rel="stylesheet" href="features/technology/workshop.css?v=636955e5097f">
-<link rel="stylesheet" href="features/lobby/assets/ui/player-cursor.css?v=20d6b83ddcf4">
+    <link rel="preload" as="image" href="features/lobby/assets/lunar-express.webp?v=938dd7680cd4">
+    <link rel="stylesheet" href="core/game-boot.css?v=d746f9e74e78">
+    <link rel="stylesheet" href="core/accounts.css?v=bd1bd42c15e7">
+    <script src="core/accounts.js?v=5427716e3866" defer></script>
+    <script src="core/game-boot.js?v=0faffaefec95" defer data-boot-manifest="core/boot-manifest.json?v=0da6dce711db"></script>
+<link rel="stylesheet" href="features/technology/workshop.css?v=4fbc9d9f5e58">
+<link rel="stylesheet" href="features/lobby/assets/ui/player-cursor.css?v=66c372abf5e6">
 </head>
-<body class="game-loading">
-    <section id="game-loading" aria-label="Đang tải Tsuventure" aria-busy="true">
+<body>
+    <section id="account-screen">
+        <form id="account-form">
+            <img src="features/lobby/assets/tsuventure-logo-v2.png?v=51dc98caaf00" alt="Tsuventure">
+            <h2 id="account-title">Đăng nhập để khám phá</h2>
+            <p id="account-hint">Tiến trình của bạn được lưu theo tài khoản.</p>
+            <label>Tài khoản<input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]+"></label>
+            <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"></label>
+            <p id="account-error" role="alert" hidden></p>
+            <button type="submit">Đăng nhập</button>
+            <button type="button" id="account-mode">Chưa có tài khoản? Đăng ký</button>
+        </form>
+    </section>
+    <div id="account-bar" hidden><strong id="account-name"></strong><span id="account-save-status">Đã đăng nhập</span><button id="account-import" hidden>Nhập tiến trình cũ</button><button id="account-logout">Đăng xuất</button></div>
+    <section id="game-loading" aria-label="Đang tải Tsuventure" aria-busy="true" hidden>
         <div class="boot-scenery" aria-hidden="true"></div><div class="boot-shade" aria-hidden="true"></div>
         <div class="boot-content"><img class="boot-logo" src="features/lobby/assets/tsuventure-logo-v2.png?v=51dc98caaf00" alt="Tsuventure"><p class="boot-eyebrow">ECHOES OF THE MOONLIT REALM</p>
         <div class="boot-progress-head"><span id="boot-stage">Chuẩn bị hành trình</span><strong id="boot-percent">0%</strong></div>
-        <div id="boot-progress" class="boot-progress" role="progressbar" aria-label="Tiến độ tải game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="boot-fill"></i></div>
+        <div id="boot-progress" class="boot-progress" role="progressbar" tabindex="-1" aria-label="Tiến độ tải game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="boot-fill"></i></div>
         <p class="boot-caption">Vương quốc ánh trăng đang thức giấc…</p><button id="boot-retry" type="button" hidden>Tải lại game</button></div>
     </section>
     <canvas id="webgl-canvas"></canvas>
@@ -1053,17 +1068,16 @@
          1. MAIN TITLE / HOME INTERFACE (TRANG CHỦ TRƯỚC KHI VÀO GAME)
     ===================================================================== -->
     <div id="home-screen">
-        <video id="lobby-video" autoplay muted loop playsinline preload="metadata" poster="features/lobby/assets/background.jpg" aria-hidden="true"><source src="features/lobby/assets/tsuventure-lobby.webm?v=c2351ca4efc7" type="video/webm"></video>
         <div class="ambient-glow"></div>
 
         <!-- TOP BAR -->
         <div class="home-top">
             <div class="game-badge">
                 <span class="badge-dot"></span>
-                <span id="game-update-label">Bản 03/11 · Kho đồ mới · Góc nhìn phím 1</span>
+                <span id="game-update-label">Kho đồ · Ô dùng nhanh 1–7</span>
             </div>
             <div class="home-actions-right">
-                <button class="icon-btn" id="btn-audio-toggle" title="Bật/Tắt Âm Thanh">🔊</button>
+                <button class="icon-btn" id="btn-audio-toggle" disabled title="Bật/Tắt Âm Thanh">🔊</button>
             </div>
         </div>
 
@@ -1073,14 +1087,15 @@
             <img class="brand-logo" src="features/lobby/assets/tsuventure-logo-v2.png?v=51dc98caaf00" alt="Tsuventure — vương quốc ánh trăng" width="2172" height="724">
             <h1 class="main-title">TSUVENTURE</h1>
             <div class="title-sub">Echoes of the Moonlit Realm</div>
-            <p class="title-desc">Thế giới phế tích cổ xưa chìm dưới vầng trăng khuyết huyền bí. Hãy chọn nhân vật bảo hộ, giải mã những phiến đá thì thầm và thắp lại ngọn lửa linh thiêng!</p>
+            <p class="title-desc">Lên tàu qua những thung lũng Mặt Trăng và khám phá các vùng đất của Tsuventure.</p>
 
             <nav class="menu-list" aria-label="Menu sảnh chính">
                 <button class="btn-menu primary" id="btn-play-game"><span>CHƠI</span><span aria-hidden="true">&#8250;</span></button>
                 <button class="btn-menu inventory-pending" id="btn-inventory" disabled><span>KHO ĐỒ<small>Sẽ cập nhật trong tương lai</small></span><span aria-hidden="true">&#8250;</span></button>
-                <button class="btn-menu hero-menu" id="btn-open-heroes"><span>SKIN</span><span aria-hidden="true">&#8250;</span></button>
-                <button class="btn-menu" id="btn-open-settings"><span>CÀI ĐẶT</span><span aria-hidden="true">&#8250;</span></button>
+                <button class="btn-menu hero-menu" id="btn-open-heroes" disabled><span>SKIN</span><span aria-hidden="true">&#8250;</span></button>
+                <button class="btn-menu" id="btn-open-settings" disabled><span>CÀI ĐẶT</span><span aria-hidden="true">&#8250;</span></button>
             </nav>
+            <p id="lobby-load-status" role="status">Đang chuẩn bị thế giới…</p>
         </div>
 
         <!-- BOTTOM STATUS -->

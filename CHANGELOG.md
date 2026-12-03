@@ -1,5 +1,12 @@
 # 📜 Changelog - Game Tsukiezz
 
+## 2026-12-03
+
+- Đăng nhập bằng tài khoản và mật khẩu; đồng bộ tiến trình riêng vào SQL Server.
+- Thêm trang quản trị tài khoản và bản lưu trên Vercel. Tách mã quản trị vào `admin/`, bản tải Windows vào `downloads/`.
+- Dựng sẵn đường sắt và cao độ ga, giảm thời gian mở bản EXE thử nghiệm từ 132 xuống khoảng 54–56 giây, giữ nguyên hình học đường ray và vị trí ga.
+- Cập nhật README, hướng dẫn tải game và vận hành máy chủ chạy thử.
+
 Mọi cập nhật đáng chú ý của dự án sẽ được ghi nhận tại tài liệu này.
 
 ## [v0.1.0] - 2026-10-16

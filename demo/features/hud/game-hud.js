@@ -42,7 +42,7 @@ async function installGameHUD(){
     // Keep location and boss panels below all currently visible vital bars.
     const placeLocation=()=>{const bottom=Math.ceil(status.getBoundingClientRect().bottom-hud.getBoundingClientRect().top);location.style.top=(bottom+10)+'px';hud.style.setProperty('--hud-boss-top',(bottom+70)+'px');};
     new ResizeObserver(placeLocation).observe(status);
-    map.querySelector('.hud-minimap-header>span').textContent='BẢN ĐỒ · 6720m';
+    map.querySelector('.hud-minimap-header>span').textContent='BẢN ĐỒ';
     home.textContent='↩ Trang chủ';home.title='Về trang chủ';home.setAttribute('aria-label','Về trang chủ');
     perf.title='Hiệu năng và đồ họa';perf.setAttribute('role','button');perf.tabIndex=0;
     perf.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openModal('modal-settings');}});
@@ -73,7 +73,7 @@ async function installGameHUD(){
         for(const i of indices){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const b=buttons[i];b.addEventListener('click',()=>{closePanels();b.blur();renderer.domElement.focus({preventScroll:true});});grid.append(b);}
         group.append(h,grid);travel.content.append(group);
     }
-    const help=panel('hud-help','Điều khiển','Nhấn chuột phải một lần để nhìn quanh. Esc hiện con trỏ; phím 1 đổi góc nhìn thứ nhất / thứ ba; lăn chuột đổi khoảng cách.','?');
+    const help=panel('hud-help','Điều khiển','Nhấn chuột phải một lần để nhìn quanh. Esc hiện con trỏ; cuộn chuột đổi góc nhìn 4 / 1. Phím 1–7 để cầm vật phẩm nhanh.','?');
     helper.children[2].lastChild.textContent=' Nhảy';helper.children[3].lastChild.textContent=' Ngồi / đứng';
     helper.children[4].querySelector('.hud-key').textContent='Chuột phải';
     help.content.append(helper);

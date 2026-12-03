@@ -61,15 +61,15 @@ async function installLakeMonsters(){
     }
     function setState(m,state){m.state=state;m.timer=0;if(state!=='windup')m.marker.visible=false;}
     function distanceToBody(m,p){return Math.min(...m.colliders.map(c=>Math.hypot(Math.max(0,Math.hypot(p.x-c.x,p.z-c.z)-c.radius),Math.max(0,c.minY-p.y,p.y-c.maxY))));}
-    function damagePlayer(amount,special=false){
+    function damagePlayer(amount,special=false,source=null){
         if(!gameState.isPlaying||gameState.inDialogue||!window.playerSurvival?.inWater(playerGroup.position)||onBridge(playerGroup.position)||immunity>0)return false;
-        if(!playerLife.hitMonster(amount,'lake_monster',{special}))return false;
+        if(!playerLife.hitMonster(amount,'lake_monster',{special,counter:source?n=>hitMonster(source,n,true):null}))return false;
         immunity=.65;
         return true;
     }
-    function hitMonster(m,amount){
+    function hitMonster(m,amount,direct=false){
         if(m.health<=0||!Number.isFinite(amount)||amount<=0)return false;
-        m.health=Math.max(0,m.health-heroOutgoingDamage(amount,m.health));m.flash=.22;
+        m.health=Math.max(0,m.health-heroOutgoingDamage(amount,m.health,direct));m.flash=.22;
         if(m.health===0){setState(m,'dead');syncColliders(m);window.fieldGuide?.record(m.spec.id,true);showNotification('Đã hạ '+m.spec.name+'!');}
         return true;
     }
@@ -134,6 +134,7 @@ async function installLakeMonsters(){
         elapsed+=dt;immunity=Math.max(0,immunity-dt);
         if(pendingAttack){pendingAttack.remaining-=dt;if(pendingAttack.remaining<=0){const hero=pendingAttack.hero;pendingAttack=null;resolvePlayerAttack(hero);}}
         for(const m of actors){
+            if(window.relicSkills?.blocksCombat(m.group))continue;
             m.timer+=dt;m.cooldown=Math.max(0,m.cooldown-dt);
             if(m.health<=0){pose(m,dt);continue;}
             if(window.monsterSkills?.busy(m.spec.id)){pose(m,dt);continue;}
@@ -152,7 +153,7 @@ async function installLakeMonsters(){
             }else if(m.state==='windup'){
                 m.marker.material.opacity=.35+Math.sin(m.timer*18)*.25;
                 if(m.timer>=m.spec.windup){
-                    if(canTarget(m,p)&&p.distanceTo(m.target)<(m.spec.id==='ness'?7:6)&&Math.abs(m.position.y-p.y)<23&&distance<=m.spec.reach+5)damagePlayer(m.spec.damage);
+                    if(canTarget(m,p)&&p.distanceTo(m.target)<(m.spec.id==='ness'?7:6)&&Math.abs(m.position.y-p.y)<23&&distance<=m.spec.reach+5)damagePlayer(m.spec.damage,false,m);
                     // A lethal strike can return the player to the safe bridge.
                     setState(m,onBridge(playerGroup.position)?'patrol':'recover');m.cooldown=2.4;
                 }
@@ -181,7 +182,7 @@ async function installLakeMonsters(){
             }
             if(found)break;
         }
-        m.home=m.position.clone();syncColliders(m);pose(m,0);
+        m.home=m.position.clone();monsterRevivals.track(m.spec.id,m,()=>{m.marker.visible=false;syncColliders(m);pose(m,0);});syncColliders(m);pose(m,0);
     }
     updateHUD();
 }

@@ -2,9 +2,9 @@
 /* Cooperative initializer: keep gameplay callbacks synchronous. */
 async function installDesertRealm(){
     const group=new THREE.Group();group.name='DesertOfTheWiseSphinx';scene.add(group);
-    const cx=1500,cz=-1400;
-    const native=(x,z)=>window.worldExpansion?.height(x,z)??window.terrainContinuity?.height(x,z)??realmTerrainHeight(x,z);
-    const base=Math.max(...[-105,0,105].flatMap(x=>[-105,0,105,180].map(z=>native(cx+x,cz+z))))+.4;
+    const cx=window.whiteSea?.desertCenter.x??1500,cz=window.whiteSea?.desertCenter.y??-1400;
+    const native=(x,z)=>window.whiteSea?.height(x,z)??window.worldExpansion?.height(x,z)??window.terrainContinuity?.height(x,z)??realmTerrainHeight(x,z);
+    const base=Math.max(...[-105,-75,-45,0,45,75,105].flatMap(x=>[-105,-75,-45,0,45,75,105,150,180,220,240].map(z=>native(cx+x,cz+z))))+.4;
     const bounds={x0:cx-260,z0:cz-190,nx:104,nz:120,step:5};
     const contains=(x,z)=>Math.abs(x-cx)<245&&z>cz-185&&z<cz+395,core=(x,z)=>Math.abs(x-cx)<110&&Math.abs(z-cz)<110;
     function protectedAt(x,z){const r=window.riverRealm,near=r?.nearest(x,z),rg=r?.ground(x,z),wet=window.worldExpansion?.nearest(x,z);return Boolean(wet&&wet.distance<wet.width+32||near&&near.distance<near.width+26||rg!==null&&rg!==undefined||r?.mountainContains(x,z)||window.bachKhuyet?.contains(x,z)||window.mangroveRealm?.contains(x,z)||window.volcanicValley?.contains(x,z));}
@@ -51,10 +51,10 @@ async function installDesertRealm(){
     function release(){petrified=0;stone.visible=false;}
     function clearPoison(){poisonRemaining=poisonDps=poisonTick=0;}
     function respawn(){if(window.playerLife){playerLife.die();return;}release();clearPoison();Object.assign(gameState,{health:gameState.maxHealth,armor:gameState.maxArmor,stamina:100});travel();safe=3;updatePlayerVitals();showNotification('Bạn đã gục ngã trong sa mạc và hồi sinh ở lối vào.');}
-    function hurt(amount,venom=null,special=Boolean(venom)){
+    function hurt(amount,venom=null,special=Boolean(venom),source=null){
         if(!active()||safe>0)return false;
         const deaths=playerLife.deaths;
-        if(!playerLife.hitMonster(amount,venom?'poison':'sphinx',{special}))return false;
+        if(!playerLife.hitMonster(amount,venom?'poison':'sphinx',{special,counter:source??(venom?null:n=>hit(n,true))}))return false;
         if(playerLife.deaths===deaths){
             safe=.35;
             if(venom){
@@ -66,7 +66,7 @@ async function installDesertRealm(){
     }
     function warn(state){boss.state=state;boss.timer=0;boss.target=playerGroup.position.clone();marker.position.set(boss.target.x,floor(boss.target.x,boss.target.z)+.06,boss.target.z);marker.visible=true;}
     function startGaze(){if(!active()||boss.health<=0||boss.state!=='guard'||boss.cooldown>0||moonRailway.aboard||inside()||distanceToBoss(playerGroup.position)>100||!visibleTarget(playerGroup.position))return false;warn('gaze-warning');return true;}
-    function hit(amount){if(!active()||boss.health<=0||!Number.isFinite(amount)||amount<=0)return false;boss.health=Math.max(0,boss.health-heroOutgoingDamage(amount,boss.health));window.fieldGuide?.record('wise_sphinx',!boss.health);if(!boss.health){boss.state='defeated';boss.path=[];marker.visible=false;release();sphinx.rotation.z=-.12;syncBossBoxes();showNotification('Đã đánh bại Nhân Sư! Hãy khám phá mê cung trong kim tự tháp.');}return true;}
+    function hit(amount,direct=false){if(!active()||boss.health<=0||!Number.isFinite(amount)||amount<=0)return false;boss.health=Math.max(0,boss.health-heroOutgoingDamage(amount,boss.health,direct));window.fieldGuide?.record('wise_sphinx',!boss.health);if(!boss.health){boss.state='defeated';boss.path=[];marker.visible=false;release();sphinx.rotation.z=-.12;syncBossBoxes();showNotification('Đã đánh bại Nhân Sư! Hãy khám phá mê cung trong kim tự tháp.');}return true;}
     const infestations=floors.levels.map((m,i)=>installPyramidInfestation({group,maze:m,base:m.base,count:m.n<5?0:Math.max(1,Math.min(8,Math.ceil(m.n/2))),active,hurt,clearLine,inside:()=>inside()&&floors.current(playerGroup.position).level===i})),infestation={actors:infestations.flatMap(x=>x.actors),hit(a,n){return infestations.find(x=>x.actors.includes(a))?.hit(a,n)??false;},reset(){infestations.forEach(x=>x.reset());},update(dt){infestations.forEach(x=>x.update(dt));}};
     function strike(){if(petrified||moonRailway.aboard)return false;const p=playerGroup.position.clone().add(new THREE.Vector3(0,.6,0)),reach=attackType==='rabbit'?24:4,targets=infestation.actors.filter(a=>a.health>0).map(a=>({distance:a.group.position.distanceTo(p),hit:()=>infestation.hit(a,attackType==='kingkong'?180:100),p:a.group.position.clone().add(new THREE.Vector3(0,.5,0))}));targets.push({distance:distanceToBoss(p),hit:()=>hit(attackType==='kingkong'?180:attackType==='dragon_knight'?150:attackType==='rabbit'?85:100),p:sphinx.localToWorld(new THREE.Vector3(0,15,31))});const target=targets.filter(t=>t.distance<=reach&&clearLine(p,t.p)).sort((a,b)=>a.distance-b.distance)[0];return target?.hit()??false;}
     function safeBossNode(x,z){if(x<cx-50||x>cx+50||z<cz+165||z>cz+270||Math.hypot(x-boss.home.x,z-boss.home.z)>165)return false;if(Math.hypot(Math.max(0,Math.abs(x-cx)-100),Math.max(0,Math.abs(z-cz)-100))<56)return false;const ys=[];for(let i=0;i<12;i++){const a=i*Math.PI/6,qx=x+Math.cos(a)*55,qz=z+Math.sin(a)*55;if(protectedAt(qx,qz)||window.moonRailway?.infrastructureAt(qx,qz))return false;ys.push(floor(qx,qz));}return Math.max(...ys)-Math.min(...ys)<4&&Math.abs(floor(x,z)-base)<3;}
@@ -82,7 +82,7 @@ async function installDesertRealm(){
         if(poisonRemaining>0){poisonRemaining=Math.max(0,poisonRemaining-dt);poisonTick+=dt;if(poisonTick>=1){poisonTick-=1;playerLife.hitMonster(poisonDps,'poison',{special:true});}if(!poisonRemaining)clearPoison();}
         if(!contains(playerGroup.position.x,playerGroup.position.z)||moonRailway.aboard){release();marker.visible=false;boss.state=boss.health>0?'guard':'defeated';pending=0;return;}
         if(pending>0){pending-=dt;if(pending<=0)strike();}infestation.update(dt);
-        boss.cooldown=Math.max(0,boss.cooldown-dt);boss.timer+=dt;const distance=distanceToBoss(playerGroup.position),eligible=!inside()&&distance<130&&playerGroup.position.distanceTo(boss.home)<210&&Math.abs(playerGroup.position.y-base)<10;
+        if(window.relicSkills?.blocksCombat(boss.group))return;boss.cooldown=Math.max(0,boss.cooldown-dt);boss.timer+=dt;const distance=distanceToBoss(playerGroup.position),eligible=!inside()&&distance<130&&playerGroup.position.distanceTo(boss.home)<210&&Math.abs(playerGroup.position.y-base)<10;
         if(distance<130&&boss.health>0)window.fieldGuide?.record('wise_sphinx');
         if(boss.health>0&&boss.state==='guard'){if(eligible&&boss.cooldown<=0&&distance<10)warn('slam-warning');else if(eligible&&boss.cooldown<=0&&distance<85)startGaze();else moveBoss(dt,eligible);}
         if(boss.state==='gaze-warning'&&boss.timer>=2){if(playerGroup.position.distanceTo(boss.target)<8&&!inside()&&visibleTarget(playerGroup.position)){petrified=4;window.crystalWings?.stopFlight();hurt(65,null,true);}boss.state='guard';boss.cooldown=6;marker.visible=false;}
@@ -92,12 +92,11 @@ async function installDesertRealm(){
     landmarksData.push({id:'desert_pyramid',name:'Đại Kim Tự Tháp · Sa Mạc Nhân Sư',x:cx,z:cz,color:'#a68c52',icon:'🔺'});
     const tour=document.createElement('button');tour.className='tour-btn';tour.textContent='🔺 Sa Mạc & Kim Tự Tháp';tour.onclick=()=>{gameHUD.closePanels();travel();};document.querySelector('#hud-travel .hud-destinations').append(tour);
     function connectStation(){
-        const station=moonRailway.stations.find(s=>s.name==='Ga Kim Tự Tháp');if(!station)return;const start=station.access.entrance,waypoints=[start.clone(),new THREE.Vector3(cx+160,0,start.z),new THREE.Vector3(cx+160,0,cz+120),new THREE.Vector3(cx,0,cz+120),new THREE.Vector3(cx,0,cz+101)],v=[],ix=[];
-        for(let n=1;n<waypoints.length;n++){const a=waypoints[n-1],b=waypoints[n],delta=b.clone().sub(a);delta.y=0;const side=new THREE.Vector3(-delta.z,0,delta.x).normalize().multiplyScalar(2),count=Math.ceil(delta.length()/2);let previous=null;for(let i=0;i<=count;i++){const p=a.clone().lerp(b,i/count);if(protectedAt(p.x,p.z)||moonRailway.infrastructureAt(p.x,p.z)&&p.distanceTo(start)>8){previous=null;continue;}const off=v.length/3;for(const sign of [-1,1]){const q=p.clone().addScaledVector(side,sign);v.push(q.x,floor(q.x,q.z)+.025,q.z);}if(previous!==null)ix.push(previous,off,previous+1,previous+1,off,off+1);previous=off;}}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const path=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x656971,side:THREE.DoubleSide}));path.name='PyramidStationWalkingPath';group.add(path);
+        const station=moonRailway.stations.find(s=>s.name==='Ga Kim Tự Tháp');if(!station)return;
         function sign(text,x,z,height=null,width=12){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=128;const c=canvas.getContext('2d');c.fillStyle='#211c15';c.fillRect(0,0,768,128);c.fillStyle='#a58d59';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(text,384,78);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,width/6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));mesh.position.set(x,height??floor(x,z)+3,z);group.add(mesh);}
-        sign('KIM TỰ THÁP → LỐI ĐI BỘ',start.x,start.z+5);sign('MÊ CUNG · NGUY HIỂM: NỌC ĐỘC',cx,cz+102);sign('KHO BÁU · SẼ CẬP NHẬT',roomItem.pos.x,roomItem.pos.z-.8,roomItem.pos.y+1.5,2.2);
-        Object.assign(window.desertRealm,{station,walkingPath:path,walkingWaypoints:waypoints.map(p=>new THREE.Vector3(p.x,floor(p.x,p.z),p.z))});syncBossBoxes();
+        sign('MÊ CUNG · NGUY HIỂM: NỌC ĐỘC',cx,cz+102);sign('KHO BÁU · SẼ CẬP NHẬT',roomItem.pos.x,roomItem.pos.z-.8,roomItem.pos.y+1.5,2.2);
+        window.desertRealm.station=station;syncBossBoxes();
     }
+    monsterRevivals.track('wise_sphinx',boss,syncBossBoxes);
     window.desertRealm={center:new THREE.Vector3(cx,base,cz),base,blendAt,group,terrain,pyramid,boss,floors,ladders,climb,support:floors.support,contains,core,inside,blocked,ceiling,cameraObstacles,walls,bossBoxes,floor,native,protectedAt,protectedTriangles,protectedEdits,maze,infestation,torches,travel,update,hit,startGaze,release,resetBoss,safeBossNode,syncBossBoxes,connectStation,clearLine,hurt,clearPoison,roomItem,treasureAvailable:false,get petrified(){return petrified>0;},get petrifiedRemaining(){return petrified;},get poison(){return {remaining:poisonRemaining,dps:poisonDps};},beginPlayerAttack(type){if(!petrified){attackType=type;pending=.18;}},interact(item){if(ladders.includes(item))return climb(item);if(item!==roomItem)return false;showNotification('Phòng Kho Báu Hoàng Gia — kho báu sẽ được cập nhật sau.');return true;}};
 }

@@ -23,9 +23,9 @@ Image.open(runtime/'features/lobby/assets/app/icon-512.png').convert('RGBA').sav
 assembly=BUILD/'BuildInfo.cs'
 launcher_sources=sorted((ROOT/'tools/desktop').glob('*.cs'))
 launcher_id=hashlib.sha256(b''.join(p.read_bytes() for p in launcher_sources)+(ROOT/'tools/desktop/webview2-dependency.json').read_bytes()).hexdigest()[:24]
-assembly.write_text('using System.Reflection;\n[assembly:AssemblyTitle("Tsuventure")]\n[assembly:AssemblyProduct("Tsuventure")]\n[assembly:AssemblyVersion("2026.11.3.1")]\n[assembly:AssemblyFileVersion("2026.11.3.1")]\nnamespace TsuventureDesktop { internal static class BuildInfo { public const string BundleId="'+bundle_id+'"; public const string LauncherId="'+launcher_id+'"; }}\n',encoding='utf8')
+assembly.write_text('using System.Reflection;\n[assembly:AssemblyTitle("Tsuventure")]\n[assembly:AssemblyProduct("Tsuventure")]\n[assembly:AssemblyVersion("2026.12.3.1")]\n[assembly:AssemblyFileVersion("2026.12.3.1")]\nnamespace TsuventureDesktop { internal static class BuildInfo { public const string BundleId="'+bundle_id+'"; public const string LauncherId="'+launcher_id+'"; }}\n',encoding='utf8')
 compiler=Path('C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe');assert compiler.is_file()
-output=ROOT/'Tsuventure.exe'
+output=ROOT/'downloads/Tsuventure.exe';output.parent.mkdir(parents=True,exist_ok=True)
 compiled=BUILD/'Tsuventure.new.exe'
 command=[str(compiler),'/nologo','/target:winexe','/platform:anycpu','/optimize+','/utf8output','/out:'+str(compiled),'/win32icon:'+str(icon),'/resource:'+str(archive)+',Tsuventure.Game.zip','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',*[str(p) for p in launcher_sources],str(assembly)]
 command+=['/reference:System.Web.Extensions.dll']

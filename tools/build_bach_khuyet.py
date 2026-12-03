@@ -9,7 +9,7 @@ if old:
     bpy.data.collections.remove(old)
 collection=bpy.data.collections.new(name);bpy.context.scene.collection.children.link(collection)
 rng=random.Random(240106)
-palette={'rock':(.28,.32,.38),'snow':(.72,.83,.88),'trail':(.39,.32,.24),'grass':(.22,.39,.30),'crystal':(.28,.78,.91),'gold':(.8,.59,.19),'fur':(.27,.22,.43),'stripe':(.035,.045,.09),'ivory':(.83,.85,.75),'eye':(.25,.95,.9),'mouth':(.12,.025,.07)}
+palette={'rock':(.69,.65,.53),'snow':(.72,.83,.88),'trail':(.49,.44,.35),'grass':(.22,.39,.30),'crystal':(.28,.78,.91),'fur':(.27,.22,.43),'stripe':(.035,.045,.09),'ivory':(.83,.85,.75),'eye':(.25,.95,.9),'mouth':(.12,.025,.07)}
 mats={}
 for k,rgb in palette.items():
     m=bpy.data.materials.new('BachKhuyet_'+k);m.use_nodes=True;m.diffuse_color=(*rgb,1)
@@ -46,7 +46,7 @@ for j in range(N+1):
         distance,pathY=nearest(x,z)
         if distance<13:
             blend=max(0,min(1,(13-distance)/6));blend=blend*blend*(3-2*blend);y=y*(1-blend)+pathY*blend
-        heights.append(round(y,4));vertices.append([x,y,z]);key='trail' if distance<6.5 else 'snow' if y>155 else 'rock';rgb=palette[key];shade=.90+rng.random()*.18;colors.extend([round(c*shade,4) for c in rgb])
+        heights.append(round(y,4));vertices.append([x,y,z]);key='trail' if distance<6.5 else 'rock';rgb=palette[key];shade=.85+rng.random()*.12+math.sin(y*.27+math.sin(x*.04)*1.4)*.07;colors.extend([round(c*shade,4) for c in rgb])
 for j in range(N):
     for i in range(N):a=j*(N+1)+i;indices.extend([a,a+N+1,a+1,a+1,a+N+1,a+N+2])
 terrain=mesh('BachKhuyet_Massif_202m',vertices,indices,'rock')
@@ -73,20 +73,18 @@ def cone(c,r,h):
     for i in range(6):ids.extend([i,(i+1)%6,6])
     ids.extend([0,2,1,0,3,2,0,4,3,0,5,4]);return vs,([v for k in range(0,len(ids),3) for v in (ids[k],ids[k+2],ids[k+1])] if h>0 else ids)
 prototypes={}
-for k,shape in [('rock',ellipsoid((0,.45,0),(1.1,.8,.9),7,4)),('grass',cone((0,0,0),.28,1.4)),('crystal',cone((0,0,0),.55,3.3)),('gold',cone((0,0,0),.7,1.6))]:prototypes[k]={'vertices':shape[0],'indices':shape[1]}
+for k,shape in [('rock',ellipsoid((0,.45,0),(1.1,.8,.9),7,4)),('grass',cone((0,0,0),.28,1.4))]:prototypes[k]={'vertices':shape[0],'indices':shape[1]}
 gv=[];gi=[]
 for blade in range(5):
     a=blade*math.tau/5;offset=len(gv)
     for x,y,z in [(-.16,0,0),(.16,0,0),(-.1,.7,.13),(.1,.7,.13),(0,1.3,.42)]:gv.append([x*math.cos(a)+z*math.sin(a),y,-x*math.sin(a)+z*math.cos(a)])
     for tri in [(0,2,1),(1,2,3),(2,4,3)]:gi.extend([offset+i for i in tri]);gi.extend([offset+i for i in reversed(tri)])
 prototypes['grass']={'vertices':gv,'indices':gi}
-placements=[];ores=[]
+placements=[]
 for i in range(850):
     x=rng.uniform(330,890);z=rng.uniform(330,890);d,_=nearest(x,z);y=ground(x,z)
     if math.hypot(x-CX,z-CZ)>275 or d<10 or y<base(x,z)+2:continue
     k='rock' if i%3==0 or y>155 else 'grass';s=rng.uniform(.8,3.2) if k=='rock' else rng.uniform(.5,1.5);placements.append(dict(kind=k,x=x,y=y,z=z,scale=s,yaw=rng.random()*math.tau))
-for i,index in enumerate(range(70,605,48)):
-    p=trail[index];b=trail[index+1];dx=b[0]-p[0];dz=b[2]-p[2];length=math.hypot(dx,dz);x=p[0]-dz/length*9;z=p[2]+dx/length*9;y=ground(x,z);k='gold' if i%3==0 else 'crystal';placements.append(dict(kind=k,x=x,y=y,z=z,scale=1,yaw=i));ores.append(dict(id='ore-'+str(i),kind=k,x=x,y=y,z=z))
 for i,p in enumerate(placements):
     proto=prototypes[p['kind']];o=mesh('BK_'+p['kind']+'_'+str(i),proto['vertices'],proto['indices'],p['kind']) if not any(q.name=='BK_'+p['kind']+'_prototype' for q in collection.objects) else None
     if o:o.name='BK_'+p['kind']+'_prototype'
@@ -121,8 +119,9 @@ for key,pivot in joints.items():
     for part in parts:
         if part['joint']!=key:continue
         obj=bpy.data.objects['SpaceSabertooth_'+part['name']];world=obj.matrix_world.copy();obj.parent=joint;obj.matrix_world=world
-data=dict(source='Blender',name='Núi Bạch Khuyết',terrain=dict(x0=X0,z0=Z0,n=N,step=STEP,heights=heights,colors=colors),trail=[[round(x,4),round(ground(x,z),4),round(z,4)] for x,_,z in trail],prototypes=prototypes,placements=placements,ores=ores,materials=palette,tiger=dict(joints=joints,pieces=parts))
+data=dict(source='Blender',name='Núi Bạch Khuyết',terrain=dict(x0=X0,z0=Z0,n=N,step=STEP,heights=heights,colors=colors),trail=[[round(x,4),round(ground(x,z),4),round(z,4)] for x,_,z in trail],prototypes=prototypes,placements=placements,materials=palette,tiger=dict(joints=joints,pieces=parts))
 (OUT/'bach-khuyet.js').write_text('window.BACH_KHUYET_DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
 path=ROOT/'Assets/Art/Blender/Environments/BachKhuyet.blend';path.parent.mkdir(parents=True,exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=str(path))
-print(json.dumps({'file':str(path),'vertices':len(vertices),'trailPoints':len(trail),'decorations':len(placements),'ores':len(ores),'tigerParts':len(parts)}))
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+print(json.dumps({'file':str(path),'vertices':len(vertices),'trailPoints':len(trail),'decorations':len(placements),'tigerParts':len(parts)}))

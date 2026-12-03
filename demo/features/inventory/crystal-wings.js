@@ -1,12 +1,11 @@
-/* Permanent chest equipment, visible wings and collision-aware flight. */
+/* Crafted equipment, visible wings and collision-aware flight. */
 /* Cooperative initializer: keep gameplay callbacks synchronous. */
 async function installCrystalWings(){
-    const key='tsuventure_crystal_wings_v1';let owned=false,equipped=false,flying=false,time=0,lidAngle=0;
+    const key='tsuventure_crystal_wings_v1';let owned=false,equipped=false,flying=false,time=0,flightWear=0;
     try{const saved=JSON.parse(localStorage.getItem(key)||'{}');owned=saved.owned===true;equipped=owned&&saved.equipped===true;}catch{}
     const active=()=>gameState.isPlaying&&!gameState.inDialogue&&!document.querySelector('.modal-overlay.active');
     const tr=(vi,en)=>window.tsuventureSettings?.language==='en'?en:vi;
     const save=()=>{try{localStorage.setItem(key,JSON.stringify({owned,equipped}));}catch{}};
-    const crystal=new THREE.MeshStandardMaterial({color:0x92d5ef,emissive:0x274e74,emissiveIntensity:.45,roughness:.22,metalness:.25,flatShading:true});
     const model=buildCollectionModel('crystal_wings');
     model.name='EquippedCrystalWings';
     model.scale.set(1.2,1.04,1.03);
@@ -14,62 +13,38 @@ async function installCrystalWings(){
     playerGroup.add(model);
     const {wing_L,wing_R}=model.userData.bones;
     const joints=[wing_L,wing_R];
-    // Keep the existing saved wings obtainable after retiring the castle.
-    let location=null,approach=null;
-    for(const x of [14,-14,20,-20]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
-        for(const z of [8,14,-8,-14]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
-            const y=getGroundElevation(x,z,0);
-            if(!Number.isFinite(y)||checkCollision(x,z,y,.65))continue;
-            for(const [dx,dz] of [[0,-1.5],[-1.5,0],[0,1.5],[1.5,0]]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
-                const ax=x+dx,az=z+dz,ay=getGroundElevation(ax,az,y);
-                if(Math.abs(ay-y)>.4||checkCollision(ax,az,ay,.3))continue;
-                location={x,y,z};approach=new THREE.Vector3(ax,ay,az);break;
-            }
-            if(location)break;
-        }
-        if(location)break;
-    }
-    if(!location)throw new Error('No accessible central temple location for crystal wings chest');
-    const chest=new THREE.Group();chest.name='TempleCrystalWingsChest';chest.position.set(location.x,location.y,location.z);scene.add(chest);
-    chest.rotation.y=Math.atan2(approach.x-location.x,approach.z-location.z);
-    const oak=new THREE.MeshStandardMaterial({color:0x352c44,roughness:.8}),gold=new THREE.MeshStandardMaterial({color:0xbca46b,metalness:.65,roughness:.4});
-    const body=new THREE.Mesh(new THREE.BoxGeometry(1,.58,.72),oak);body.position.y=.29;chest.add(body);
-    const lid=new THREE.Group();lid.position.set(0,.58,-.36);chest.add(lid);
-    const lidMesh=new THREE.Mesh(new THREE.BoxGeometry(1.04,.18,.76),oak);lidMesh.position.set(0,.09,.36);lid.add(lidMesh);
-    for(const x of [-.36,.36]){if(window.gameBoot.shouldYield())await window.gameBoot.yield();const band=new THREE.Mesh(new THREE.BoxGeometry(.07,.63,.76),gold);band.position.set(x,.31,0);chest.add(band);const strip=new THREE.Mesh(new THREE.BoxGeometry(.075,.22,.79),gold);strip.position.set(x,.09,.36);lid.add(strip);}
-    const lock=new THREE.Mesh(new THREE.OctahedronGeometry(.14),crystal);lock.position.set(0,.46,.39);chest.add(lock);
-    const relic=buildCollectionModel('crystal_wings');relic.position.set(0,.61,0);relic.scale.setScalar(.16);chest.add(relic);
-    const sideways=Math.abs(Math.sin(chest.rotation.y))>.5;
-    addBoxCollider(location.x,location.z,sideways?.72:1,sideways?1:.72,location.y,location.y+.78,true);const chestCollider=colliders.at(-1);Object.assign(chestCollider,{name:'crystal-wings-chest',stepHeight:.12});
-    const item={id:'temple_crystal_wings',type:'crystal_wings_chest',pos:new THREE.Vector3(location.x,location.y,location.z),radius:1.8,prompt:''};interactables.push(item);
+    const fold=1.43;
+    for(const joint of joints){joint.rotation.order='YXZ';joint.rotation.y=Math.sign(joint.position.x)*fold;}
     const row=document.createElement('article');row.className='backpack-item';row.id='crystal-wings-item';row.innerHTML='<img src="features/inventory/assets/crystal_wings.png" alt=""><div><h3></h3><p></p><strong role="status"></strong><button type="button" id="equip-crystal-wings"></button></div>';
     document.querySelector('#modal-backpack .backpack-hint').before(row);const equipButton=row.querySelector('button');
     const button=document.createElement('button');button.type='button';button.id='hud-crystal-flight';button.className='hud-sit-button';document.querySelector('.hud-quickbar').append(button);
     const touchButton=document.createElement('button');touchButton.type='button';touchButton.id='touch-crystal-flight';touchButton.className='hud-touch-button';document.querySelector('.hud-touch-actions').append(touchButton);
     const hint=document.createElement('div');hint.id='crystal-flight-hint';hint.hidden=true;gameHud.append(hint);
     function render(){
-        model.visible=equipped;relic.visible=!owned;item.prompt=owned?tr('Rương cánh pha lê đã mở','Crystal wings chest opened'):tr('Mở rương — nhận Đôi Cánh Pha Lê','Open chest — claim Crystal Wings');
-        if(nearbyItem===item)hudPromptText.textContent=item.prompt;
-        row.querySelector('h3').textContent=tr('Đôi Cánh Pha Lê','Crystal Wings');row.querySelector('img').alt=tr('Đôi cánh pha lê xanh tím','Blue and violet crystal wings');
+        model.visible=equipped;
+        row.querySelector('h3').textContent=tr('Đôi Cánh Pha Lê','Crystal Wings');row.querySelector('img').alt=tr('Cánh pha lê xanh tím với khóa bạc và lõi lăng kính','Blue and violet crystal wings with a silver clasp and prism core');
         row.querySelector('p').textContent=tr('Bay và lướt nhanh trên bầu trời. F: bật/tắt bay · Space: bay lên · Q/Ctrl: hạ xuống · Shift: bay nhanh.','Fly and glide across the sky. F: toggle flight · Space: ascend · Q/Ctrl: descend · Shift: fly faster.');
-        row.querySelector('strong').textContent=!owned?tr('Chưa sở hữu · Trong rương pha lê cạnh Đền Trung Tâm.','Not owned · In the crystal chest beside the Central Temple.'):equipped?tr('Đang trang bị','Equipped'):tr('Đã sở hữu','Owned');
-        equipButton.textContent=equipped?tr('Tháo cánh','Unequip'):tr('Trang bị','Equip');equipButton.disabled=!owned||!gameState.isPlaying;equipButton.setAttribute('aria-pressed',String(equipped));
+        row.querySelector('strong').textContent=!owned?tr('Chế tạo tại Trụ Sở Công Nghệ · 1 Ngôi Sao Pha Lê và 500 kim cương.','Craft at the Technology HQ · 1 Crystal Star and 500 diamonds.'):equipped?tr('Đang trang bị','Equipped'):tr('Đã sở hữu','Owned');
+        const broken=Boolean(window.gearSystem?.broken('wings'));
+        equipButton.textContent=broken?tr('Đã hỏng','Broken'):equipped?tr('Tháo cánh','Unequip'):tr('Trang bị','Equip');equipButton.disabled=broken||!owned||!gameState.isPlaying;equipButton.setAttribute('aria-pressed',String(equipped));
         button.hidden=!equipped;button.textContent=flying?tr('F · Ngừng bay','F · Stop flying'):tr('F · Bay','F · Fly');button.setAttribute('aria-pressed',String(flying));button.setAttribute('aria-label',button.textContent);
         touchButton.hidden=!equipped;touchButton.textContent=flying?'✧↓':'✧↑';touchButton.setAttribute('aria-label',flying?tr('Ngừng bay','Stop flying'):tr('Bay bằng cánh pha lê','Fly with crystal wings'));touchButton.setAttribute('aria-pressed',String(flying));
         touchButton.parentElement.classList.toggle('has-flight',equipped);
         hint.hidden=!flying;hint.textContent=matchMedia('(pointer:coarse)').matches?tr('Đang bay · ↥ Lên · ↧ Xuống · ✧↓ Ngừng bay','Flying · ↥ Up · ↧ Down · ✧↓ Stop'):tr('Đang bay · Space ↑ · Q/Ctrl ↓ · Shift nhanh · F ngừng bay','Flying · Space ↑ · Q/Ctrl ↓ · Shift faster · F stop flying');
     }
-    function stopFlight(){window.playerLife?.resetFall();flying=false;keys.swimUp=false;keys.dive=false;keys.jump=false;jumpVelocityY=0;jumpY=0;render();}
+    function stopFlight(){
+        window.playerLife?.resetFall();flying=false;keys.swimUp=false;keys.dive=false;keys.jump=false;jumpVelocityY=0;jumpY=0;
+        const wear=Math.floor(flightWear);flightWear-=wear;
+        if(wear)window.gearSystem?.wear('wings',wear);
+        render();
+    }
     function equip(value=!equipped){
-        if(!owned||!gameState.isPlaying)return false;equipped=Boolean(value);if(!equipped&&flying)stopFlight();save();render();return true;
+        if(value&&(!owned||!gameState.isPlaying||window.gearSystem?.broken('wings')))return false;
+        equipped=Boolean(value);if(!equipped&&flying)stopFlight();save();render();return true;
     }
     function toggleFlight(){
-        if(!active()||!equipped||window.forestGuardian?.rooted||window.monsterSkills?.captured||window.riverRealm?.stunned||window.desertRealm?.petrified)return false;
-        if(flying){stopFlight();return true;}window.playerLife?.resetFall();flying=true;isGrounded=false;isSitting=false;castleSafeAnchor=null;jumpVelocityY=0;jumpY=0;keys.jump=false;render();return true;
-    }
-    function interact(target){
-        if(target!==item)return false;if(!active()||playerGroup.position.distanceTo(item.pos)>item.radius||owned)return true;
-        owned=true;save();render();sfx.pickup();showNotification(tr('Đã nhận Đôi Cánh Pha Lê! Nhấn I → Trang bị, rồi F để bay.','Crystal Wings acquired! Press I → Equip, then F to fly.'));return true;
+        if(!active()||!equipped||window.lunarRover?.aboard||window.gearSystem?.broken('wings')||window.forestGuardian?.rooted||window.monsterSkills?.captured||window.riverRealm?.stunned||window.desertRealm?.petrified)return false;
+        if(flying){stopFlight();return true;}window.stationMobility?.standBench();window.playerLife?.resetFall();flying=true;isGrounded=false;isSitting=false;castleSafeAnchor=null;jumpVelocityY=0;jumpY=0;keys.jump=false;render();return true;
     }
     equipButton.onclick=()=>equip();button.onclick=()=>{toggleFlight();button.blur();renderer.domElement.focus({preventScroll:true});};
     touchButton.onclick=e=>{e.preventDefault();toggleFlight();touchButton.blur();};
@@ -98,15 +73,30 @@ async function installCrystalWings(){
     }
     function update(dt){
         const torso=activeLimbs?.body;
-        if (torso&&model.parent!==torso) {
-            torso.add(model);
-            model.position.z=activeHeroType==='mars_robot'?-.25:-.13;
+        if(torso&&model.parent!==torso)torso.add(model);
+        const outfit=window.playerExperience?.overlay.mode;
+        model.position.z=outfit==='diving'?-.35:activeHeroType==='mars_robot'&&!outfit?-.25:-.13;
+        if(window.monsterSkills?.captured&&flying)stopFlight();
+        if(active()){
+            const elapsed=THREE.MathUtils.clamp(dt,0,.1);
+            time+=elapsed;
+            if(flying&&window.gearSystem){
+                flightWear+=elapsed*(keys.shift?8:5);
+                if(flightWear>=5||flightWear>=(gearSystem.durability.wings??5000)){
+                    const wear=Math.floor(flightWear);
+                    if(wear>0){flightWear-=wear;gearSystem.wear('wings',wear);}
+                }
+            }
         }
-        model.position.z=window.technologyCraft?.state.divingEquipped?-.35:activeHeroType==='mars_robot'?-.25:-.13;
-        if(window.monsterSkills?.captured&&flying)stopFlight();if(active())time+=Math.min(.1,Math.max(0,dt));
-        const target=owned?-1.8:0;lidAngle+=(target-lidAngle)*(1-Math.exp(-Math.min(.1,dt)*6));lid.rotation.x=lidAngle;
-        joints.forEach((joint,i)=>{const side=i===0?-1:1;const blend=1-Math.exp(-10*Math.min(.1,Math.max(0,dt)));joint.rotation.y+=(side*(flying?-.22:-.6)-joint.rotation.y)*blend;joint.rotation.z+=(side*(flying?Math.sin(time*6)*.18:Math.sin(time*1.5)*.025)-joint.rotation.z)*blend;});
+        const blend=1-Math.exp(-(flying?9:6)*THREE.MathUtils.clamp(dt,0,.1));
+        const sweep=flying?.045+.13*Math.sin(time*5.8):fold;
+        const lift=flying?.08+.22*Math.cos(time*5.8):-.43;
+        for(const joint of joints){
+            const side=Math.sign(joint.position.x);
+            joint.rotation.y+=(side*sweep-joint.rotation.y)*blend;
+            joint.rotation.z+=(side*lift-joint.rotation.z)*blend;
+        }
     }
     new MutationObserver(render).observe(document.getElementById('modal-backpack'),{attributes:true,attributeFilter:['class']});
-    window.crystalWings={grant(){owned=true;save();render();},model,joints,chest,lid,chestCollider,item,approach,row,button,touchButton,hint,interact,equip,toggleFlight,stopFlight,blockedAt,vertical,update,render,get owned(){return owned;},get equipped(){return equipped;},get flying(){return flying;},get speed(){return keys.shift?18:10;}};render();if(owned){lidAngle=-1.8;lid.rotation.x=lidAngle;}
+    window.crystalWings={grant(){owned=true;save();render();},model,joints,row,button,touchButton,hint,equip,toggleFlight,stopFlight,blockedAt,vertical,update,render,get owned(){return owned;},get equipped(){return equipped;},get flying(){return flying;},get speed(){return keys.shift?18:10;}};render();
 }

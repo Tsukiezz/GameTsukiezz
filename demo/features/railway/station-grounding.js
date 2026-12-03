@@ -1,3 +1,117 @@
+const groundYardNames=new Set(['Ga Viễn Du 4','Ga Hồ Băng']);
+const infieldVillageNames=new Set([
+    'Ga Làng Trăng Khuyết Tây','Ga Làng Thạch Nguyệt Tây','Ga Làng Vân Đỉnh Tây',
+    'Ga Làng Sao Bạc Tây','Ga Làng Sương Lam Tây','Ga Làng Tinh Thạch Tây','Ga Làng Nguyệt Quế Tây',
+    'Ga Làng Vân Đỉnh Tây Thượng','Ga Làng Sao Bạc Tây Thượng',
+    'Ga Làng Tinh Thạch Tây Thượng','Ga Làng Nguyệt Quế Tây Thượng'
+]);
+const groundTransferNames=new Set([...groundYardNames,...infieldVillageNames,'Ga Làng Thạch Nguyệt Đông Thượng']);
+
+/* The two low yards get a shared grade. At steep west stations the opposite
+   platform uses the shoulder BETWEEN the rails instead of the outer cliff. */
+async function fitRequestedStationYards(services,plans,meshes,height,waterAt,survey,rebuild){
+    const yards=plans.filter(p=>groundYardNames.has(p.name)||infieldVillageNames.has(p.name));
+    const low=yards.filter(p=>groundYardNames.has(p.name));
+    const iceLake=low.find(p=>p.name==='Ga Hồ Băng');
+    if(iceLake){
+        // Leave room for the approach to climb toward the ice plateau at its
+        // existing grade. The stop stays on the same straight, dry shore.
+        const lane=services.find(s=>s.id===iceLake.lineId);
+        const target=iceLake.center.clone().add(new THREE.Vector3(30,0,0));
+        const index=lane.points.findIndex(p=>Math.hypot(p.x-target.x,p.z-target.z)<1&&waterAt(p.x,p.z)===null);
+        if(index>=0){iceLake.routeIndex=index;iceLake.center.copy(lane.points[index]);}
+    }
+    for(const plan of yards){
+        plan.infield=infieldVillageNames.has(plan.name);
+        plan.yardY=plan.infield?services[0].points[plan.routeIndex].y-.15:plan.nativeSite.high;
+    }
+    async function gradeTerrain(onlyLow=false){
+        for(const mesh of meshes){
+            const positions=mesh.geometry.attributes.position,inverse=mesh.matrixWorld.clone().invert();
+            let touched=false;
+            for(let i=0;i<positions.count;i++){
+                if(gameBoot.shouldYield())await gameBoot.yield();
+                const v=new THREE.Vector3().fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+                for(const plan of onlyLow?low:yards){
+                    const dx=v.x-plan.center.x,dz=v.z-plan.center.z;
+                    if(Math.abs(dx)>130||Math.abs(dz)>130)continue;
+                    const c=Math.cos(plan.yaw),s=Math.sin(plan.yaw),x=dx*c-dz*s,z=dx*s+dz*c;
+                    const edge=plan.infield
+                        ?Math.max(THREE.MathUtils.smoothstep(Math.abs(x+5),15,21),THREE.MathUtils.smoothstep(Math.abs(z),47,65))
+                        :Math.max(THREE.MathUtils.smoothstep(Math.abs(x+1),38,60),THREE.MathUtils.smoothstep(Math.abs(z),86,114));
+                    if(edge>=1||waterAt(v.x,v.z)!==null)continue;
+                    const y=plan.infield?Math.max(v.y,plan.yardY):plan.yardY;
+                    if(Math.abs(y-v.y)<.001)continue;
+                    v.y=THREE.MathUtils.lerp(y,v.y,edge);
+                    const q=v.clone().applyMatrix4(inverse);
+                    positions.setXYZ(i,q.x,q.y,q.z);touched=true;
+                }
+            }
+            if(touched){
+                positions.needsUpdate=true;mesh.geometry.computeVertexNormals();
+                mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
+            }
+        }
+        await rebuild();
+    }
+    await gradeTerrain();
+    const cores=new Map(low.map(plan=>[plan,[]])),lanes=[];
+    for(const service of services){
+        const ps=service.points,n=ps.length,active=new Uint8Array(n),values=ps.map(p=>p.y);
+        for(const plan of low){
+            let center=0,best=Infinity;
+            for(let i=0;i<n;i++){const p=ps[i],d=Math.hypot(p.x-plan.center.x,p.z-plan.center.z);if(d<best){best=d;center=i;}}
+            const core=new Set(),span=plan.name==='Ga Hồ Băng'?560:330;
+            for(const dir of [-1,1]){
+                let index=center,distance=0;
+                while(distance<span){
+                    if(gameBoot.shouldYield())await gameBoot.yield();
+                    const p=ps[index],next=(index+dir+n)%n;
+                    const water=waterAt(p.x,p.z),floor=height.maxOverRect(p.x,p.z,4)+.12;
+                    let required=Math.max(floor,water===null?-Infinity:water+6.5);
+                    const obstruction=survey.top(p.x,p.z,3,required+7.2,required+.35);
+                    if(Number.isFinite(obstruction))required=Math.max(required,obstruction+1.5);
+                    values[index]=Math.min(values[index],required);
+                    active[index]=1;
+                    if(distance<=64)core.add(index);
+                    distance+=Math.hypot(ps[next].x-p.x,ps[next].z-p.z);index=next;
+                }
+            }
+            cores.get(plan).push({values,core,ps,center});
+        }
+        lanes.push({ps,active,values});
+    }
+    for(let pass=0;pass<24;pass++){
+        let changed=false;
+        for(const groups of cores.values()){
+            const level=Math.max(...groups.flatMap(({values,core})=>[...core].map(i=>values[i])));
+            for(const {values,core} of groups)for(const i of core)if(values[i]<level-1e-6){values[i]=level;changed=true;}
+        }
+        for(const {ps,active,values} of lanes)for(const dir of [-1,1]){
+            const n=ps.length;
+            for(let k=0;k<n;k++){
+                const i=(k*dir+n)%n,j=(i+dir+n)%n;
+                if(!active[j])continue;
+                const floor=values[i]-.32*Math.hypot(ps[i].x-ps[j].x,ps[i].z-ps[j].z);
+                if(values[j]<floor-1e-6){values[j]=floor;changed=true;}
+            }
+        }
+        if(!changed)break;
+    }
+    for(const {ps,active,values} of lanes)for(let i=0;i<ps.length;i++)if(active[i])ps[i].y=values[i];
+    for(const plan of low){
+        const {ps,center}=cores.get(plan)[0],y=ps[center].y;
+        plan.yardY=y-.15;plan.grounded=true;plan.lowApproach=true;plan.grade=plan.yardY;
+        Object.assign(plan.groundAudit,{newY:y,grounded:true,lowApproach:true,reason:'shared-ground-yard',lowered:plan.groundAudit.oldY-y});
+    }
+    await gradeTerrain(true);
+    for(const plan of low)for(const [lane,{ps,center}] of cores.get(plan).entries()){
+        const approach=plan.groundAudit.approaches.find(a=>a.line===services[lane].id);
+        const p=ps[center],ground=height(p.x,p.z);
+        if(approach)Object.assign(approach,{index:center,y:p.y,ground,gap:p.y-ground,lowered:approach.lowered+approach.y-p.y});
+    }
+}
+
 /* Retain original terrain while station pads and rail embankments are built. */
 function captureStationTerrain(meshes,terrainCells,fallback){
     const cells=new Map(terrainCells),originals=meshes.map(mesh=>({mesh,positions:mesh.geometry.attributes.position.array.slice()})),cache=new Map(),rectCache=new Map(),cell=32;

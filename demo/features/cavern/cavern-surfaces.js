@@ -1,6 +1,6 @@
 /* World-scale planar UVs and flat stone faces; no ambient cave light. */
 function cavernSurfaceGeometry(source){
-    const geo=source.toNonIndexed();source.dispose();geo.computeVertexNormals();const p=geo.attributes.position,n=geo.attributes.normal,uv=[];
+    const geo=source.index?source.toNonIndexed():source;if(geo!==source)source.dispose();geo.computeVertexNormals();const p=geo.attributes.position,n=geo.attributes.normal,uv=[];
     for(let i=0;i<p.count;i++){const x=Math.abs(n.getX(i)),y=Math.abs(n.getY(i)),z=Math.abs(n.getZ(i));uv.push((x>y&&x>z?p.getZ(i):p.getX(i))/3,(y>x&&y>z?p.getZ(i):p.getY(i))/3);}
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return geo;
 }

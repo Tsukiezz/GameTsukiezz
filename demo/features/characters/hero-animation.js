@@ -39,7 +39,7 @@ function updateHeroAnimation(limbs,{
     let bob=breathing, hipDrop=0, pitch=0;
     set('cape',.045+Math.sin(time*1.7)*.03);
     set('tail',Math.sin(time*2)*.03,Math.sin(time*2.4)*(.09+.11*gait));
-    set('head',Math.sin(time*1.15)*.023,-bank*.5);
+    set('head',Math.sin(time*1.15)*.023,bank*.5);
     set('leftArm',.015,0,-.12);
     set('rightArm',-.09,0,.11);
     set('leftElbow',-.16);
@@ -81,7 +81,7 @@ function updateHeroAnimation(limbs,{
     } else if (flying) {
         pitch=.18+.40*gait-.20*vertical;
         bob=.032*Math.sin(time*4);
-        set('body',.1,0,-bank);
+        set('body',.1,0,bank);
         set('head',-.75*pitch);
         set('cape',.59+.20*gait+Math.sin(time*9)*.065);
         set('leftArm',-.14,0,-.35-.30*gait);
@@ -106,13 +106,13 @@ function updateHeroAnimation(limbs,{
         const forward=Math.abs(moveForward)<.08?0:moveForward;
         hipDrop=-.08*landing;
         bob=hipDrop+breathing-(1-Math.cos(phase*2))*.026*gait;
-        set('body',(.065+.13*state.run)*gait+.13*landing,step*.085*gait,-bank+step*.038*gait);
+        set('body',(.065+.13*state.run)*gait+.13*landing,step*.085*gait,bank+step*.038*gait);
         set('cape',(.30+.40*state.run)*gait+.08*Math.sin(phase+.5)*gait);
         for (const [side,sign] of [['left',-1],['right',1]]) {
             const swing=step*sign, swingLift=Math.max(0,Math.cos(phase)*sign);
             const thigh=swing*stride*forward-.12*landing;
             const knee=swingLift*(.51+.53*state.run)*gait+.38*landing;
-            set(side+'Leg',thigh,0,sign*.04+swing*stride*.64*strafe);
+            set(side+'Leg',thigh,0,sign*.04-swing*stride*.64*strafe);
             set(side+'Knee',knee);
             set(side+'Foot',-(thigh+knee)*(.79-.33*swingLift),0,-sign*.035);
             set(side+'Arm',-swing*stride*.81,0,sign*.13);
@@ -139,13 +139,14 @@ function updateHeroAnimation(limbs,{
     }
     state.model.rotation.x+=(pitch-state.model.rotation.x)*blend;
     for (const [name,node] of Object.entries(limbs)) {
-        state.euler.set(...(pose[name]||[0,0,0]),'YXZ');
+        const [x,y,z]=pose[name]||[0,0,0];
+        state.euler.set(x,-y,-z,'YXZ');
         state.target.setFromEuler(state.euler);
         node.quaternion.slerp(state.target,blend);
         const offset=name==='body'?bob:(name==='leftLeg'||name==='rightLeg')?hipDrop:0;
         node.position.y+=(state.rest[name].y+offset-node.position.y)*blend;
     }
-    for (const [side,sign] of [['L',-1],['R',1]]) {
+    for (const [side,sign] of [['L',1],['R',-1]]) {
         const wing=state.model.userData.bones['wing_'+side];
         const wingsCover=window.crystalWings?.equipped;
         wing.visible=!wingsCover;

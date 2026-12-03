@@ -12,7 +12,6 @@ async function installTreeWood(){
     function refresh(){target=nearest();item.collected=!target;if(target)item.pos.set(target.x,target.y,target.z);return target;}
     function harvest(){const t=refresh();if(!t||!gameState.isPlaying||gameState.inDialogue||document.querySelector('.modal-overlay.active'))return false;riverBoat.addWood(2);cooldowns[t.id]=Date.now()+30000;try{localStorage.setItem(key,JSON.stringify(cooldowns));}catch{}showNotification('Đã lấy 2 gỗ · '+riverBoat.stock.wood+' / 10 gỗ để đóng thuyền');refresh();render();return true;}
     const row=document.createElement('article');row.id='inventory-wood';row.className='backpack-item';row.dataset.category='materials';row.innerHTML='<div aria-hidden="true" style="font-size:36px">🪵</div><div><h3>Gỗ</h3><p>Đứng gần cây và nhấn E để lấy gỗ. Thuyền cần 10 gỗ.</p><strong></strong></div>';document.querySelector('#modal-backpack .backpack-hint').before(row);
-    const scrapRow=document.createElement('article');scrapRow.id='inventory-scrap';scrapRow.className='backpack-item';scrapRow.dataset.category='materials';scrapRow.innerHTML='<div class="camp-item-icon">⚙</div><div><h3>Hợp kim thu hồi</h3><p>Vật liệu thu hồi tại trụ sở công nghệ.</p><strong></strong></div>';row.after(scrapRow);
-    function render(){row.querySelector('strong').textContent='Đang có: '+riverBoat.stock.wood+' gỗ';scrapRow.querySelector('strong').textContent='Số lượng: '+riverBoat.stock.scrap;}
+    function render(){row.querySelector('strong').textContent='Đang có: '+riverBoat.stock.wood+' gỗ';}
     window.treeWood={trees,cells,item,nearest,refresh,harvest,interact(i){return i===item?harvest():false;},update(dt){clock+=dt;if(clock>.15){clock=0;refresh();render();}}};refresh();render();
 }

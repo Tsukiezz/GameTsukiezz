@@ -13,7 +13,7 @@ async function installHeroStatSync(){
         const portrait = document.createElement('div');
         portrait.className = 'hero-img-wrap';
         const img = new Image();
-        img.src = heroSkinPortrait(id);
+        img.src = 'features/characters/assets/cast/concepts/'+id+'.webp';
         img.alt = '';
         portrait.append(img);
         const name = document.createElement('h3');

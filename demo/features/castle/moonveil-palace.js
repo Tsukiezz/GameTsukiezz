@@ -8,12 +8,25 @@ async function installMoonveilPalace(){
  for(const part of D.parts){if(gameBoot.shouldYield())await gameBoot.yield();let root=sectors.get(part.sector);if(!root){root=new THREE.Group();root.name='Moonveil_'+part.sector;group.add(root);sectors.set(part.sector,root);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(part.positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(part.normals,3));g.setIndex(part.indices);if(part.material==='stone'){const uv=[];for(let i=0;i<part.positions.length;i+=3){const p=part.positions,n=part.normals;uv.push((Math.abs(n[i])>.7?p[i+2]:p[i])/5,(Math.abs(n[i+1])>.7?p[i+2]:p[i+1])/5);}g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));}g.computeBoundingSphere();const mesh=new THREE.Mesh(g,mats[part.material]);mesh.name='Moonveil_'+part.sector+'_'+part.material;mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);cameraObstacles.push(mesh);}
  const distSegment=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=THREE.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);};
  const channelDistance=(x,z)=>Math.min(...D.channel.slice(1).map((b,i)=>distSegment(x,z,D.channel[i],b)));
- const affects=(x,z)=>Math.hypot(x-cx,z-cz)<215||channelDistance(x,z)<26||Math.abs(x-cx)<12&&z>cz+210&&z<cz+265;
+ const affects=(x,z)=>Math.hypot(x-cx,z-cz)<235||channelDistance(x,z)<29||Math.abs(x-cx)<12&&z>cz+210&&z<cz+265;
  const originalHeight=(x,z)=>terrainContinuity.height(x,z);
  function designed(x,z,old=originalHeight(x,z)){
   const u=x-cx,v=z-cz,r=Math.hypot(u,v);let h=old;
-  if(r<215){if(r<90)h=base;else if(r<115)h=THREE.MathUtils.lerp(base,-22,THREE.MathUtils.smoothstep(r,90,115));else if(r<174)h=-22+Math.sin(u*.055)*Math.cos(v*.047)*1.4;else h=THREE.MathUtils.lerp(-22,old,THREE.MathUtils.smoothstep(r,174,215));}
-  const cd=channelDistance(x,z);if(cd<26){const join=THREE.MathUtils.smoothstep(Math.hypot(x-264,z-378),0,95),bed=THREE.MathUtils.lerp(-7,-22,join);h=Math.min(h,THREE.MathUtils.lerp(bed,old,THREE.MathUtils.smoothstep(cd,12,26)));}
+  const rim=Math.max(old,D.waterY+2.4);
+  if(r<90)h=base;
+  else if(r<115)h=THREE.MathUtils.lerp(base,-22,THREE.MathUtils.smoothstep(r,90,115));
+  else if(r<174)h=-22+Math.sin(u*.055)*Math.cos(v*.047)*1.4;
+  else if(r<211)h=THREE.MathUtils.lerp(-22,rim,THREE.MathUtils.smoothstep(r,174,211));
+  else if(r<235)h=THREE.MathUtils.lerp(rim,old,THREE.MathUtils.smoothstep(r,216,235));
+  const cd=channelDistance(x,z),mouth=D.channel.at(-1);
+  if(cd<29){
+      const approach=Math.hypot(x-mouth[0],z-mouth[1]);
+      const join=THREE.MathUtils.smoothstep(approach,0,95),bed=THREE.MathUtils.lerp(-7,-22,join);
+      // Keep the dry bank above the pool except at the river confluence.
+      const bank=THREE.MathUtils.lerp(h,Math.max(h,D.waterY+1.5),THREE.MathUtils.smoothstep(approach,12,32));
+      const channel=THREE.MathUtils.lerp(bed,bank,THREE.MathUtils.smoothstep(cd,12,25));
+      h=THREE.MathUtils.lerp(Math.min(channel,bank),h,THREE.MathUtils.smoothstep(cd,25,29));
+  }
   // Leave room for the authored floor slabs instead of rendering lunar ground
   // at exactly the same height (the world terrain has polygon priority).
   if(Math.abs(u)<70.5&&Math.abs(v)<62.5)h=base-.3;
@@ -23,14 +36,59 @@ async function installMoonveilPalace(){
  }
  const terrainSources=[ground,terrainContinuity.terrain,worldExpansion.terrain,riverRealm.terrain,bachKhuyet.terrain,ancientGrove.group.getObjectByName('GroveForestFloor')].filter(Boolean),v=new THREE.Vector3();
  for(const mesh of terrainSources){if(gameBoot.shouldYield())await gameBoot.yield();mesh.updateWorldMatrix(true,false);const inv=mesh.matrixWorld.clone().invert(),p=mesh.geometry.attributes.position;let changed=false;for(let i=0;i<p.count;i++){if(gameBoot.shouldYield())await gameBoot.yield();v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);if(!affects(v.x,v.z))continue;v.y=designed(v.x,v.z);v.applyMatrix4(inv);p.setXYZ(i,v.x,v.y,v.z);changed=true;}if(changed){p.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();}}
- const verts=[],idx=[],step=4,x0=Math.floor(Math.min(cx-216,...D.channel.map(p=>p[0]-28))/step)*step,z0=cz-216,nx=Math.ceil((Math.max(cx+216,...D.channel.map(p=>p[0]+28))-x0)/step),nz=121;
+ const verts=[],idx=[],step=4,x0=Math.floor(Math.min(cx-236,...D.channel.map(p=>p[0]-32))/step)*step,z0=cz-236,nx=Math.ceil((Math.max(cx+236,...D.channel.map(p=>p[0]+32))-x0)/step),nz=126;
  for(let j=0;j<=nz;j++){if(gameBoot.shouldYield())await gameBoot.yield();for(let i=0;i<=nx;i++){const x=x0+i*step,z=z0+j*step;verts.push(x,designed(x,z),z);}}
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+(i+.5)*step,z=z0+(j+.5)*step;if(!affects(x,z))continue;const k=j*(nx+1)+i;idx.push(k,k+nx+1,k+1,k+1,k+nx+1,k+nx+2);}
  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));tg.setIndex(idx);tg.computeVertexNormals();const terrain=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({color:0x697b76,roughness:1,polygonOffset:true,polygonOffsetFactor:-4}));terrain.name='MoonveilCarvedLakeBed';terrain.receiveShadow=true;scene.add(terrain);
- function waterAt(x,z){return (Math.hypot(x-cx,z-cz)<215||channelDistance(x,z)<26)&&designed(x,z)<D.waterY-.015?{y:D.waterY,kind:'moonveil-moat',bottom:window.worldSurface?.height(x,z)??designed(x,z)}:null;}
+ // Keep one visible terrain surface throughout the lake's grid.
+ function replacesTerrain(x,z){
+    const i=Math.floor((x-x0)/step),j=Math.floor((z-z0)/step);
+    return i>=0&&i<nx&&j>=0&&j<nz&&affects(x0+(i+.5)*step,z0+(j+.5)*step);
+ }
+ const [channelStart,channelMid,channelEnd]=D.channel;
+ const vector=p=>'vec2('+p.map(n=>n.toFixed(4)).join(',')+')';
+ const lakeMask=`
+    varying vec2 palaceTerrainXZ;
+    float palaceDistance(vec2 p,vec2 a,vec2 b){
+        vec2 d=b-a;
+        return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));
+    }
+    bool palaceReplacesTerrain(){
+        vec2 i=floor((palaceTerrainXZ-${vector([x0,z0])})/${step.toFixed(4)});
+        if(i.x<0.||i.y<0.||i.x>=${nx.toFixed(4)}||i.y>=${nz.toFixed(4)})return false;
+        vec2 p=${vector([x0,z0])}+(i+.5)*${step.toFixed(4)};
+        return distance(p,${vector([cx,cz])})<235.||min(palaceDistance(p,${vector(channelStart)},${vector(channelMid)}),
+            palaceDistance(p,${vector(channelMid)},${vector(channelEnd)}))<29.||
+            (abs(p.x- ${cx.toFixed(4)})<12.&&p.y>${(cz+210).toFixed(4)}&&p.y<${(cz+265).toFixed(4)});
+    }`;
+ function applyTerrainMask(){for(const mesh of terrainSources){
+    const original=mesh.material,material=original.clone();
+    material.onBeforeCompile=shader=>{
+        original.onBeforeCompile(shader);
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 palaceTerrainXZ;')
+            .replace('#include <project_vertex>','palaceTerrainXZ=(modelMatrix*vec4(transformed,1.)).xz;\n#include <project_vertex>');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+lakeMask)
+            .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(palaceReplacesTerrain())discard;');
+    };
+    material.customProgramCacheKey=()=>original.customProgramCacheKey()+'|moonveil-bed';
+    mesh.material=material;
+ }}
+
+ function bedHeight(x,z){
+    const u=(x-x0)/step,v=(z-z0)/step,i=Math.floor(u),j=Math.floor(v);
+    if(i<0||i>=nx||j<0||j>=nz)return designed(x,z);
+    const k=(j*(nx+1)+i)*3+1,fx=u-i,fz=v-j;
+    const a=verts[k],b=verts[k+3],c=verts[k+(nx+1)*3],d=verts[k+(nx+2)*3];
+    return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz);
+ }
+ function waterAt(x,z){
+    if(Math.hypot(x-cx,z-cz)>=215&&channelDistance(x,z)>=26)return null;
+    const bottom=bedHeight(x,z);
+    return bottom<D.waterY-.015?{y:D.waterY,kind:'moonveil-moat',bottom}:null;
+ }
  // The rendered water follows exactly the same mask as swimming, no raised banks.
  const wp=[],wi=[],uv=[];
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*step,z=z0+j*step;if(!affects(x+2,z+2))continue;const vs=[[x,z],[x+step,z],[x,z+step],[x+step,z+step]].map(([x,z])=>({x,z,y:designed(x,z)}));
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*step,z=z0+j*step;if(!affects(x+2,z+2))continue;const vs=[[x,z],[x+step,z],[x,z+step],[x+step,z+step]].map(([x,z])=>({x,z,y:bedHeight(x,z)}));
   for(const ids of [[0,2,1],[1,2,3]]){let poly=ids.map(k=>vs[k]),clipped=[];for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length],da=a.y-D.waterY+.015,db=b.y-D.waterY+.015;if(da<=0)clipped.push(a);if((da<=0)!==(db<=0)){const t=da/(da-db);clipped.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});}}if(clipped.length<3)continue;const k=wp.length/3;for(const p of clipped){wp.push(p.x,D.waterY,p.z);uv.push(p.x*.035,p.z*.035);}for(let n=1;n<clipped.length-1;n++)wi.push(k,k+n,k+n+1);}}
  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));wg.setIndex(wi);wg.computeVertexNormals();
  // Share the actual river shader, world-space ripples and clock. Only this
@@ -74,5 +132,5 @@ async function installMoonveilPalace(){
  const button=document.createElement('button');button.className='tour-btn';button.textContent='🏰 Lâu Đài Nguyệt Ảnh';button.onclick=()=>{gameHUD.closePanels();travel();};document.querySelector('#hud-travel .hud-destinations').append(button);
  // Local illumination is deliberately bounded; no lights or shadows across the map.
  for(const [x,z,y,color] of [[0,-22,7,0xffce8a],[-30,9,6,0xffc587],[30,9,6,0xffc587],[-30,-26,6,0x94d5ef],[30,-26,6,0x94d5ef]]){const light=new THREE.PointLight(color,.8,24,2);light.position.set(x,y,z);group.add(light);dynamicLights.push({light,maxDist:160});}
- window.moonveilPalace={group,terrain,water,terrainSources,waterAt,affects,railReserved:(x,z)=>Math.hypot(x-cx,z-cz)<202,designed,inside,blocked,support,ceiling,interact,travel,registerLandmark,update,environment,gate,gateItem,guards,solids,structure,structureGrid,cameraObstacles,rooms:D.rooms,removed,get gateOpen(){return gateOpen;},center:new THREE.Vector3(cx,base,cz),base};rebuildCollisionGrid();
+ window.moonveilPalace={group,terrain,water,terrainSources,waterAt,bedHeight,affects,replacesTerrain,applyTerrainMask,railReserved:(x,z)=>Math.hypot(x-cx,z-cz)<202,designed,inside,blocked,support,ceiling,interact,travel,registerLandmark,update,environment,gate,gateItem,guards,solids,structure,structureGrid,cameraObstacles,rooms:D.rooms,removed,get gateOpen(){return gateOpen;},center:new THREE.Vector3(cx,base,cz),base};rebuildCollisionGrid();
 }

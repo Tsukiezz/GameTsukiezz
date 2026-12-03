@@ -6,7 +6,7 @@
 * text=auto
 
 # One-click playable desktop build (runtime is embedded, below GitHub's file limit).
-/Tsuventure.exe -text
+/downloads/Tsuventure.exe -text
 
 # Unity YAML text files (Enable merge tools for scenes, prefabs, materials)
 *.unity text merge=unityyamlmerge

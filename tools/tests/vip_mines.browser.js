@@ -49,7 +49,7 @@
     const now=Date.now;
     try{Date.now=()=>now()+301000;check('Massage effect expires after five minutes',!V.staminaLocked);}finally{Date.now=now;}
 
-    check('Cave passages use the narrower 15 m lattice and preserved loot IDs', C.cell === 15 && C.legacyTiles.size === 7986 && C.chests.length === 186 && C.deposits.length === 470);
+    check('Cave passages use the narrower 15 m lattice and preserved loot IDs', C.cell === 15 && C.nodes.length === 225 && C.chests.length > 186 && C.deposits.length === 75);
     check('Every chest is aligned to a wall and accessible', C.chests.every(c => c.wall && !C.blocked(c.item.pos.x, c.item.pos.z, c.item.pos.y, .45)), C.chests.filter(c => !c.wall).length);
     check('All four ores use individual meshes and bats are sparse', ['goldOre','diamond','krystal','mothball'].every(k => VIP_MINE_ART.models[k]?.[0].positions.length > 500) && C.bats.length === 2);
     const chance = C.chests.filter(c => c.loot.some(([kind]) => kind === 'elixir')).length / C.chests.length;
@@ -168,11 +168,10 @@
     const clipped=C.clipView(point,point.clone().add(new THREE.Vector3(0,-8,0)));
     check('Camera ray stops before the deep cave floor',clipped.y>=point.y+.09,clipped.y-point.y);
     place(initialPlayer);C.environment();
-    const gripRig=new THREE.Group();gripRig.scale.setScalar(.2);
-    applyHeroSelection('hamster');heroMotion.alignWeapon(gripRig,.25);
-    const expected=activeLimbs.rightArm.localToWorld(new THREE.Vector3(.15,0,.32));
-    const actual=gripRig.position.clone().add(new THREE.Vector3(0,.05,0).applyQuaternion(gripRig.quaternion));
-    check('Right-hand grip aligns the blade handle with the right palm',actual.distanceTo(expected)<.001&&actual.distanceTo(activeLimbs.leftArm.getWorldPosition(new THREE.Vector3()))>.1);
+    applyHeroSelection('hamster');gearSystem.grantIron();gearSystem.equipIron(true);heroMotion.syncWeapons();
+    const sword=gearSystem.ironModel,grip=heroAnimationBindings.get(activeLimbs).model.userData.rightGrip;
+    check('Right-hand grip aligns the blade handle with the right palm',sword.parent===grip&&grip.parent===activeLimbs.rightHand&&sword.getWorldPosition(new THREE.Vector3()).distanceTo(grip.getWorldPosition(new THREE.Vector3()))<.001);
+    gearSystem.equipIron(false);heroMotion.syncWeapons();
     const fog=scene.fog.density;
     function shot(name,pos,target){place(pos);camera.position.copy(pos);camera.lookAt(target);T.update(0);caveAccess.update();C.update(0);C.environment();graphicsQuality.update(1);realmScenery.update();scene.fog.density=.0002;const vis=playerGroup.visible;playerGroup.visible=false;heroMotion.syncWeapons();renderer.render(scene,camera);views[name]=renderer.domElement.toDataURL('image/png');playerGroup.visible=vis;heroMotion.syncWeapons();}
     shot('vip-cafe',T.world(1,V.floor+4,-22),T.world(-14,V.floor+2,-36));

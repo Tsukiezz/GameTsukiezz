@@ -1,0 +1,12 @@
+/.runtime
+/.git
+/demo
+/Assets
+/downloads
+/tools
+/docs
+*.exe
+CONVERSATION_HANDOFF.md
+**/__pycache__
+**/.env*
+**/admin-credentials.txt

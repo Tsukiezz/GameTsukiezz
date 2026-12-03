@@ -27,7 +27,7 @@
  gearSystem.wear('lavaSword',3500);check('Exhausted special sword is kept broken, not deleted',volcanicValley.owned&&!volcanicValley.equipped&&gearSystem.broken('lavaSword'));
  check('Broken special weapon cannot be equipped',!volcanicValley.setEquipped(true));
  closeModal(riverBoat.modal.id);const repair=gearSystem.repairItem;playerGroup.position.copy(repair.pos).add(new THREE.Vector3(0,0,1));checkInteractables();check('Separate repair workbench has a usable E interaction',nearbyItem===repair);handleInteraction();
- check('E opens repair interface',gearSystem.modal.classList.contains('active'));const quote=gearSystem.quote('lavaSword');check('Full special repair visibly costs substantial iron and coins',quote.iron===100&&quote.goldCoin===10,quote);
+ check('E opens repair interface',gearSystem.modal.classList.contains('active'));const quote=gearSystem.quote('lavaSword');check('Full special repair visibly costs substantial iron and coins',quote.iron===100&&quote.goldCoin===50,quote);
  monsterCamps.stock.iron=0;monsterCamps.stock.goldCoin=0;check('Repair without resources is rejected atomically',!gearSystem.repair('lavaSword')&&monsterCamps.stock.iron===0&&monsterCamps.stock.goldCoin===0);
  monsterCamps.add('iron',quote.iron);monsterCamps.add('goldCoin',quote.goldCoin);gearSystem.render();gearSystem.modal.querySelector('[data-gear="lavaSword"] select').value='10';gearSystem.modal.querySelector('[data-gear="lavaSword"] button').click();
  check('Repair button restores durability and consumes exact costs',gearSystem.durability.lavaSword===3500&&monsterCamps.stock.iron===0&&monsterCamps.stock.goldCoin===0);

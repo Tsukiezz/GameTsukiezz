@@ -4,11 +4,19 @@ Run: E:\\blender.exe --background --python tools/build_creature_studio.py
 Game coordinates use +Y up, +Z forward. Regenerates this studio and its runtime data.
 """
 from pathlib import Path
-import bpy, json, math, random
+import bpy, json, math, random, sys
 from mathutils import Vector
 
 ROOT=Path(__file__).resolve().parents[1]
-bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
+FAUNA_ONLY='--fauna-only' in sys.argv
+CAMP_ONLY='--camps-only' in sys.argv
+WILDLIFE_ONLY='--winter-wildlife' in sys.argv
+PARTIAL=FAUNA_ONLY or CAMP_ONLY or WILDLIFE_ONLY
+BLEND=ROOT/'Assets/Art/Blender/Creatures/LunarCreatureStudio.blend'
+if PARTIAL:
+    bpy.ops.wm.open_mainfile(filepath=str(BLEND))
+else:
+    bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 palette={'cream':'e9dbbc','white':'eee9df','dark':'253342','eye':'192431','shine':'fff9e9','rose':'d79ca4','gold':'dab46c','brown':'9e7253','hoof':'47474c','green':'639e79','blue':'77b8cc','red':'b96365'}
 def rgb(value):
     value=palette.get(value,value).lstrip('#');return tuple(int(value[i:i+2],16)/255 for i in (0,2,4))
@@ -149,19 +157,82 @@ def spectator():
     add('Cap',(0,1.48,0),(.32,.1,.29),'gold')
 
 exec((ROOT/'tools/creature_design_v2.py').read_text(encoding='utf8'))
-exec((ROOT/'tools/arena_concept_shapes.py').read_text(encoding='utf8'))
-exec((ROOT/'tools/forest_reference_shapes.py').read_text(encoding='utf8'))
+ARENA_CONCEPT_KINDS=FOREST_REFERENCE_KINDS=()
+if not PARTIAL:
+    exec((ROOT/'tools/arena_concept_shapes.py').read_text(encoding='utf8'))
+    exec((ROOT/'tools/forest_reference_shapes.py').read_text(encoding='utf8'))
+exec((ROOT/'tools/creature_fauna_finish.py').read_text(encoding='utf8'))
+exec((ROOT/'tools/camp_creature_shapes.py').read_text(encoding='utf8'))
+exec((ROOT/'tools/winter_wildlife_shapes.py').read_text(encoding='utf8'))
 species=['frog','rabbit','pig','horse','bull','goat','doe','deer','dog','cat','butterfly','elephant','chicken','buffalo','penguin','polar_bear']+[f'fish_{i}' for i in range(6)]+['river_shrimp','river_glass_shrimp','river_crab','river_moon_crab','river_snail','river_ice_snail','wolf','dwarf','robot','moon_rabbit','arena_beast','spectator']+extra_species
 collections=[]
 species += [kind for kind in FOREST_REFERENCE_KINDS if kind not in species]
+species.append('cave_bat')
+species.extend(CAMP_SHAPES)
+species.extend(kind for kind in WINTER_SHAPES if kind not in species)
+old_positions={}
+if PARTIAL:
+    import bmesh
+    from mathutils import Matrix
+
+    studio=bpy.context.scene
+    species=list(WINTER_SHAPES) if WILDLIFE_ONLY else list(CAMP_SHAPES) if CAMP_ONLY else [kind for kind in species if kind in FAUNA and kind not in WINTER_SHAPES]
+    for index,kind in enumerate(species):
+        collection=bpy.data.collections.get('Creature_'+kind)
+        if collection is None:
+            old_positions[kind]=Vector(((index-1.5)*4,-18,0) if CAMP_ONLY else ((index-1.5)*4,-22,0) if WILDLIFE_ONLY else (7.6,13.0,0))
+            continue
+        vertices=[obj.matrix_world@v.co for obj in collection.objects for v in obj.data.vertices]
+        low,high=[Vector(tuple(fn(p[k] for p in vertices) for k in range(3))) for fn in (min,max)]
+        old_positions[kind]=Vector(((low.x+high.x)/2,(low.y+high.y)/2,low.z))
+        for obj in list(collection.objects):
+            bpy.data.objects.remove(obj,do_unlink=True)
+        bpy.data.collections.remove(collection)
+    staging=bpy.data.scenes.new('Creature geometry staging')
+    bpy.context.window.scene=staging
+
+    def primitive(name, color, joint, build, location, scale=None):
+        geometry=bmesh.new()
+        build(geometry)
+        mesh=bpy.data.meshes.new(name)
+        geometry.to_mesh(mesh)
+        geometry.free()
+        if scale:mesh.transform(Matrix.Diagonal((*scale,1)))
+        mesh.update()
+        obj=bpy.data.objects.new(current+'_'+name,mesh)
+        bpy.context.collection.objects.link(obj)
+        obj.location=location
+        obj['joint']=joint
+        mesh.materials.append(mat(color))
+        for face in mesh.polygons:face.use_smooth=len(mesh.vertices)>8
+        objects.append(obj)
+        return obj
+
+    def add(name,p,s,color,joint='body',cube=False):
+        def build(geometry):
+            if cube:bmesh.ops.create_cube(geometry,size=2)
+            else:bmesh.ops.create_uvsphere(geometry,u_segments=12,v_segments=8,radius=1)
+        return primitive(name,color,joint,build,V(p),(s[0],s[2],s[1]))
+
+    def rod(name,a,b,r,color,tip=None,joint='body'):
+        delta=V(b)-V(a)
+        def build(geometry):
+            bmesh.ops.create_cone(geometry,cap_ends=True,cap_tris=False,segments=9,
+                                  radius1=r,radius2=r if tip is None else tip,depth=delta.length)
+        obj=primitive(name,color,joint,build,(V(a)+V(b))/2)
+        obj.rotation_euler=delta.to_track_quat('Z','Y').to_euler()
+        return obj
 for kind in species:
     current=kind;objects=[];joints={'body':[0,0,0]}
-    if kind in FOREST_REFERENCE_KINDS:build_forest_reference(kind);ground_arena_concept()
+    if kind in WINTER_SHAPES:WINTER_SHAPES[kind]()
+    elif kind in CAMP_SHAPES:CAMP_SHAPES[kind]()
+    elif kind in FOREST_REFERENCE_KINDS:build_forest_reference(kind);ground_arena_concept()
     elif kind in ARENA_CONCEPT_KINDS:build_arena_concept(kind);ground_arena_concept()
     elif kind in ['spinosaurus','trex']:dinosaur(kind)
     elif kind=='zeus':zeus()
     elif kind in extra_species and kind!='dark_horse':legacy(kind)
     elif kind in ['frog']:frog()
+    elif kind=='cave_bat':cave_bat()
     elif kind in ['chicken','penguin']:bird(kind)
     elif kind=='butterfly':butterfly()
     elif kind.startswith('river_'):benthic(kind)
@@ -169,19 +240,51 @@ for kind in species:
     elif kind in ['dwarf','robot','moon_rabbit','wolf']:monster(kind)
     elif kind=='spectator':spectator()
     else:mammal(kind)
+    if kind in FAUNA and kind not in WINTER_SHAPES:fauna_detail(kind)
     bpy.context.view_layer.update();collections.append(export_model(kind))
+    if kind in WINTER_SHAPES:
+        models[kind]['articulation']='authored'
     if kind in ARENA_CONCEPT_KINDS:tag_arena_concept(models[kind],kind)
     if kind in FOREST_REFERENCE_KINDS:tag_forest_reference(models[kind],kind)
-out=ROOT/'demo/features/creatures/data/creature-studio.js';out.parent.mkdir(parents=True,exist_ok=True);out.write_text('window.CREATURE_STUDIO_DATA='+json.dumps({'source':'Blender','version':5,'forestSpiritKinds':FOREST_REFERENCE_KINDS[1:],'models':models},separators=(',',':'))+';\n',encoding='utf8')
+out=ROOT/'demo/features/creatures/data/creature-studio.js'
+out.parent.mkdir(parents=True,exist_ok=True)
+if PARTIAL:
+    prefix='window.CREATURE_STUDIO_DATA='
+    payload=json.loads(out.read_text(encoding='utf8').removeprefix(prefix).strip().removesuffix(';'))
+    payload['models'].update({kind:models[kind] for kind in species})
+else:
+    payload={'source':'Blender','version':5,'forestSpiritKinds':FOREST_REFERENCE_KINDS[1:],'models':models}
+staged_data=out.with_suffix('.js.tmp')
+staged_data.write_text('window.CREATURE_STUDIO_DATA='+json.dumps(payload,separators=(',',':'))+';\n',encoding='utf8')
+staged_data.replace(out)
 # A separate display scene arranges normalized specimens for visual review.
 for i,collection in enumerate(collections):
-    vertices=[o.matrix_world@v.co for o in collection.objects for v in o.data.vertices];low=Vector(tuple(min(p[k] for p in vertices) for k in range(3)));high=Vector(tuple(max(p[k] for p in vertices) for k in range(3)));scale=2.5/max(high-low);offset=Vector(((i%8-3.5)*3.8,(i//8-3)*4.3,0))
+    vertices=[o.matrix_world@v.co for o in collection.objects for v in o.data.vertices];low=Vector(tuple(min(p[k] for p in vertices) for k in range(3)));high=Vector(tuple(max(p[k] for p in vertices) for k in range(3)));scale=2.5/max(high-low);offset=old_positions.get(species[i],Vector(((i%8-3.5)*3.8,(i//8-3)*4.3,0)))
     for o in collection.objects:o.location=(o.location-Vector(((low.x+high.x)/2,(low.y+high.y)/2,low.z)))*scale+offset;o.scale*=scale
-    bpy.ops.object.text_add(location=offset+Vector((-1.4,-1.7,.03)));label=bpy.context.object;label.data.body=species[i];label.data.size=.25;label.data.materials.append(mat('cream'))
+    if not PARTIAL:
+        bpy.ops.object.text_add(location=offset+Vector((-1.4,-1.7,.03)));label=bpy.context.object;label.data.body=species[i];label.data.size=.25;label.data.materials.append(mat('cream'))
+if PARTIAL:
+    for collection in collections:
+        studio.collection.children.link(collection)
+    bpy.context.window.scene=studio
+    bpy.data.scenes.remove(staging)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(BLEND),compress=True)
+    if CAMP_ONLY or WILDLIFE_ONLY:
+        print('CREATURES_READY', {kind: models[kind]['triangles'] for kind in species})
+        sys.exit(0)
+    preview=ROOT/'.runtime/lunar-industry/fauna-studio.png'
+    preview.parent.mkdir(parents=True,exist_ok=True)
+    scene=bpy.context.scene
+    scene.render.filepath=str(preview)
+    scene.render.resolution_percentage=70
+    bpy.ops.render.render(write_still=True)
+    print('FAUNA_READY',len(models))
+    sys.exit(0)
 bpy.ops.mesh.primitive_plane_add(size=60,location=(0,0,-.05));bpy.context.object.data.materials.append(mat('2b3a48'))
 world=bpy.context.scene.world;world.use_nodes=True;background=next((n for n in world.node_tree.nodes if n.type=='BACKGROUND'),None) or world.node_tree.nodes.new('ShaderNodeBackground');output=next((n for n in world.node_tree.nodes if n.type=='OUTPUT_WORLD'),None) or world.node_tree.nodes.new('ShaderNodeOutputWorld');world.node_tree.links.new(background.outputs[0],output.inputs['Surface']);background.inputs[0].default_value=(.15,.2,.27,1);background.inputs[1].default_value=.6
 for p,energy,size in [((4,-7,18),1800,12),((-10,4,12),1400,10)]:bpy.ops.object.light_add(type='AREA',location=p);bpy.context.object.data.energy=energy;bpy.context.object.data.shape='DISK';bpy.context.object.data.size=size;bpy.context.object.rotation_euler=(Vector((0,0,0))-bpy.context.object.location).to_track_quat('-Z','Y').to_euler()
 bpy.ops.object.camera_add(location=(12,-24,46));camera=bpy.context.object;camera.rotation_euler=(Vector((0,0,0))-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.type='ORTHO';camera.data.ortho_scale=50;bpy.context.scene.camera=camera
 scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=16;scene.render.resolution_x=1600;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
-blend=ROOT/'Assets/Art/Blender/Creatures/LunarCreatureStudio.blend';blend.parent.mkdir(parents=True,exist_ok=True);bpy.ops.wm.save_as_mainfile(filepath=str(blend));preview=ROOT/'demo/verification/creature-arena/creature-studio.png';preview.parent.mkdir(parents=True,exist_ok=True);scene.render.filepath=str(preview);bpy.ops.render.render(write_still=True)
+blend=ROOT/'Assets/Art/Blender/Creatures/LunarCreatureStudio.blend';blend.parent.mkdir(parents=True,exist_ok=True);bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(blend));preview=ROOT/'demo/verification/creature-arena/creature-studio.png';preview.parent.mkdir(parents=True,exist_ok=True);scene.render.filepath=str(preview);bpy.ops.render.render(write_still=True)
 print(json.dumps({'models':len(models),'triangles':sum(m['triangles'] for m in models.values()),'runtime_bytes':out.stat().st_size,'blend':str(blend)}))

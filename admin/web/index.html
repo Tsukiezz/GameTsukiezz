@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tsuventure · Quản trị người chơi</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <section id="signin" class="signin">
+    <div class="intro">
+      <a class="brand" href="/">◒ <span>TSUVENTURE</span></a>
+      <div><p class="eyebrow">VƯƠNG QUỐC ÁNH TRĂNG</p><h1>Mỗi hành trình<br>đều được lưu giữ.</h1>
+      <p>Quản lý tài khoản và tiến trình của những người đang khám phá Tsuventure.</p></div>
+      <a href="/download" class="download-link">Tải Tsuventure cho Windows <span>↗</span></a>
+    </div>
+    <main class="login-panel">
+      <form id="login-form">
+        <span class="symbol">◒</span><h2>Đăng nhập quản trị</h2><p class="muted">Dùng tài khoản quản trị được cấp để tiếp tục.</p>
+        <label>Tài khoản<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
+        <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button type="submit" class="primary">Đăng nhập <span>→</span></button>
+      </form>
+      <small class="muted">Tsuventure · Trung tâm quản lý người chơi</small>
+    </main>
+  </section>
+  <div id="dashboard" class="dashboard" hidden>
+    <aside>
+      <a class="brand" href="/">◒ <span>TSUVENTURE</span></a>
+      <span class="section-label">QUẢN LÝ</span>
+      <button class="nav active" id="nav-users">▦ &nbsp; Người chơi</button>
+      <button class="nav" id="nav-audit">◷ &nbsp; Lịch sử thao tác</button>
+      <a class="nav" href="/download">↓ &nbsp; Tải bản Windows</a>
+      <div class="account"><span id="account-name"></span><button id="logout">Đăng xuất ↗</button></div>
+    </aside>
+    <main class="workspace">
+      <header><div><p class="eyebrow">TÀI KHOẢN & TIẾN TRÌNH</p><h1 id="page-title">Người chơi</h1></div><button id="new-user" class="primary">+ Tạo tài khoản</button></header>
+      <div id="page-error" class="error" role="alert" hidden></div>
+      <section class="stats" aria-label="Thống kê"><article><span>Tổng người chơi</span><strong id="stat-users">—</strong></article><article><span>Đang hoạt động</span><strong id="stat-active">—</strong></article><article><span>Đã lưu hành trình</span><strong id="stat-saves">—</strong></article></section>
+      <section id="users-panel" class="panel">
+        <div class="toolbar"><h2>Danh sách tài khoản</h2><form id="search-form"><input name="search" type="search" placeholder="Tìm tài khoản…" aria-label="Tìm tài khoản"><button>Tìm</button></form></div>
+        <div class="table-scroll"><table><thead><tr><th>Người chơi</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th>Bản lưu</th><th>Thao tác</th></tr></thead><tbody id="users-body"></tbody></table></div>
+        <div class="pagination"><span id="result-count"></span><div><button id="previous">← Trước</button><span id="page-number"></span><button id="next">Sau →</button></div></div>
+      </section>
+      <section id="audit-panel" class="panel" hidden><div class="toolbar"><h2>Hoạt động gần đây</h2><button id="refresh-audit">Làm mới</button></div><div id="audit-list"></div></section>
+    </main>
+  </div>
+  <dialog id="user-dialog"><form id="user-form"><button type="button" class="close" aria-label="Đóng">×</button><h2>Tạo tài khoản người chơi</h2><label>Tài khoản<input name="username" required pattern="[A-Za-z0-9_.-]{3,32}" autocomplete="off"></label><label>Mật khẩu ban đầu<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label><p class="error" hidden></p><button class="primary">Tạo tài khoản</button></form></dialog>
+  <dialog id="password-dialog"><form id="password-form"><button type="button" class="close" aria-label="Đóng">×</button><h2>Đặt lại mật khẩu</h2><p id="reset-name" class="muted"></p><label>Mật khẩu mới<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label><p class="error" hidden></p><button class="primary">Lưu mật khẩu mới</button></form></dialog>
+  <dialog id="save-dialog"><button type="button" class="close" aria-label="Đóng">×</button><h2>Tiến trình người chơi</h2><p id="save-meta" class="muted"></p><pre id="save-json"></pre><button id="export-save" class="primary">Tải bản lưu JSON</button></dialog>
+</body></html>

@@ -23,13 +23,15 @@ async function installPlayerLife(){
     function protectTrain(){resetFall();window.combatEffects?.clearPlayerThreats();window.lakeMonsters?.pause();window.forestGuardian?.pause();window.monsterSkills?.pause();window.desertRealm?.release();window.desertRealm?.clearPoison();window.snowQueen?.release();window.candyRealm?.release();window.riverRealm?.pause?.();window.volcanicValley?.pause?.();window.evilCavern?.pause?.();pendingCause=null;}
     function resetFall(){peak=null;}
     function die(cause){if(protectedOnTrain()||immune>0&&gameState.health>0)return false;const reason=cause?formatCause(cause):lastDamage?.cause||'Thương tích không xác định';lastDeath={cause:reason,position:playerGroup.position.toArray(),time:Date.now()};deaths++;immune=3;resetFall();window.forestGuardian?.releaseRoots();window.moonRailway?.leaveForRespawn();window.riverBoat?.packForTravel();window.santaGifts?.pause();window.monsterSkills?.pause();window.snowQueen?.release();window.candyRealm?.release();window.desertRealm?.release();window.desertRealm?.clearPoison();window.crystalWings?.stopFlight();window.monsterCamps?.restoreHunger();Object.assign(gameState,{health:gameState.maxHealth,stamina:100,oxygen:100});resetGameplayInput();fastTravelTo(spawn.x,spawn.z,'Điểm xuất phát',spawn.y);castleSafeAnchor=null;isSitting=false;playerGroup.visible=true;window.worldSurface?.resetCamera();updatePlayerVitals();notice.querySelector('p').textContent='Nguyên nhân: '+reason;notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(dismissDeath,7000);showNotification('Bạn đã gục ngã · '+reason);return true;}
-    function applyDamage(amount, useArmor, cause, monster=false, special=false){
+    function applyDamage(amount, useArmor, cause, monster=false, special=false, counter=null){
         if(protectedOnTrain()||!gameState.isPlaying||gameState.inDialogue||document.querySelector('.modal-overlay.active')||immune>0||!Number.isFinite(amount)||amount<=0)return false;
         const taken=useArmor?heroIncomingDamage(amount):amount;
         const piercing=monster&&(special||Math.random()<monsterCriticalChance);
         if(monster)window.rageArmor?.onDamage();
+        const canCounter=monster&&typeof counter==='function'&&window.technologyCraft?.equippedArmor()==='legendary';
         const shieldDamage=piercing?taken*(1-piercingHealthShare):taken;
         const absorbed=useArmor?(window.gearSystem?.absorbArmor(shieldDamage)??0):0;
+        if(canCounter)counter(taken*.30);
         noteDamage(cause);
         gameState.health=Math.max(0,gameState.health-(taken-absorbed));
         if(gameState.health<=0)die();else updatePlayerVitals();
@@ -38,8 +40,8 @@ async function installPlayerLife(){
     function hurt(amount,useArmor=true,cause='Thương tích không xác định'){
         return applyDamage(amount,useArmor,cause);
     }
-    function hitMonster(amount,cause,{special=false}={}){
-        return applyDamage(amount*monsterDamageMultiplier,true,cause,true,special);
+    function hitMonster(amount,cause,{special=false,counter=null}={}){
+        return applyDamage(amount*monsterDamageMultiplier*(window.worldWeather?.kind==='bloodMoon'?5:1),true,cause,true,special,counter);
     }
     function sample(previous,next,landed){if(immune>0||crystalWings.flying||moonRailway.aboard||riverBoat.aboard||playerSurvival.swimming){resetFall();return;}if(!isGrounded||landed)peak=Math.max(peak??previous,previous,next);if(landed){const distance=(peak??previous)-next;resetFall();if(distance>4){const damage=window.gearSystem?.fallDamage(Math.round((distance-4)*11))??Math.round((distance-4)*11);const before=deaths;hurt(damage,false,'Rơi từ độ cao '+distance.toFixed(1)+' m');if(deaths===before)showNotification('Rơi '+distance.toFixed(1)+' m · −'+damage+' máu');}}}
     function update(dt){immune=Math.max(0,immune-dt);if(gameState.health<=0)die();}

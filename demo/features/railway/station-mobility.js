@@ -103,7 +103,10 @@ function buildStationLiftAccess(station,height,survey,materials,parent,choice){
     const street=root.localToWorld(new THREE.Vector3(cx,0,cz+8)),streetY=height(street.x,street.z)-root.position.y+.02,steps=Math.max(1,Math.ceil(Math.abs(base-streetY)/.14)),depth=3.8/steps;
     for(let j=0;j<steps;j++){const z=cz+8-(j+.5)*depth,y=THREE.MathUtils.lerp(streetY,base,(j+1)/steps);art.box(cx,y-.1,z,4.2,.2,depth+.025,'stone',true);art.box(cx,y+.012,z-depth/2+.035,4,.02,.06,'gold');for(const side of [-1,1]){art.box(cx+side*2.17,y+.52,z,.12,1.04,.12,'teal',false,true);art.box(cx+side*2.17,y+1.08,z,.14,.12,depth+.025,'gold');lift.solids.push({minX:cx+side*2.17-.09,maxX:cx+side*2.17+.09,minZ:z-depth/2,maxZ:z+depth/2,minY:y+.15,maxY:y+1.15});}}
     const gallery=[new THREE.Vector3(cx,top,cz+4.2),new THREE.Vector3(choice.x+8,top,cz+4.2),new THREE.Vector3(choice.x+8,top,44),new THREE.Vector3(7,top,44),new THREE.Vector3(7,top,36)];
-    gallery.slice(1).forEach((p,i)=>{const a=gallery[i];art.gallery(a,p);const length=a.distanceTo(p);for(let d=10;d<length-5;d+=18){const q=a.clone().lerp(p,d/length),world=root.localToWorld(q.clone()),ground=height(world.x,world.z)-root.position.y,h=top-.35-ground;if(h>1&&survey.top(world.x,world.z,.7,world.y-.35,ground+root.position.y+.2)<ground+root.position.y+.25)art.box(q.x,ground+h/2,q.z,.75,h,.75,'steel');}});waypoints.push(...gallery);
+    gallery.slice(1).forEach((p,i)=>{const a=gallery[i];art.gallery(a,p);const length=a.distanceTo(p);for(let d=10;d<length-5;d+=18){const q=a.clone().lerp(p,d/length),world=root.localToWorld(q.clone()),ground=height(world.x,world.z)-root.position.y,h=top-.35-ground;
+        const low=ground+root.position.y,high=world.y-.35,trackConflict=(station.intersectsTrack||window.moonRailway?.intersectsTrack)?.(world.x,world.z,low,high,.54);
+        if(h>1&&!trackConflict&&survey.top(world.x,world.z,.7,high,low+.2)<low+.25)art.box(q.x,ground+h/2,q.z,.75,h,.75,'steel');
+    }});waypoints.push(...gallery);
     art.finish();root.updateWorldMatrix(true,true);
     // Preserve the surveyed ground entrance of the former stairs exactly.
     const entrance=root.localToWorld(new THREE.Vector3(cx,base,choice.z+7.5));
@@ -122,9 +125,99 @@ function finishLowStationStairs(access,station,height,materials){
 
 /* Cooperative initializer: keep gameplay callbacks synchronous. */
 async function installStationMobility(){
-    const rail=moonRailway,materials=rail.materials,root=new THREE.Group();root.name='StationInterchanges';scene.add(root);const transfers=[];
+    const rail=moonRailway,materials=rail.materials,root=new THREE.Group();root.name='StationInterchanges';scene.add(root);const transfers=[],crossings=[];
+    const benches=[],benchGrid=new Map(),benchCell=24;
+    const benchKey=(x,z)=>Math.floor(x/benchCell)+','+Math.floor(z/benchCell);
+    let seated=null;
+    function addBench(name,direction,model,seat,approach){
+        model.updateWorldMatrix(true,false);
+        const pos=model.localToWorld(approach),top=model.localToWorld(seat);
+        const yaw=Math.atan2(pos.x-top.x,pos.z-top.z);
+        const item={name,direction,type:'station_bench',pos,top,yaw,radius:1.45,prompt:'E · Ngồi chờ tàu'};
+        benches.push(item);
+        const key=benchKey(pos.x,pos.z);
+        if(!benchGrid.has(key))benchGrid.set(key,[]);
+        benchGrid.get(key).push(item);
+    }
+    const forwardSeats=RAILWAY_ASSETS.models.station.filter(part=>part.name.startsWith('BenchSeat')).map(part=>{
+        const bounds=new THREE.Box3().setFromPoints(part.vertices.map(p=>new THREE.Vector3(...p)));
+        return {x:(bounds.min.x+bounds.max.x)/2,y:bounds.max.y,z:(bounds.min.z+bounds.max.z)/2,edge:bounds.min.x};
+    });
+    for(const [i,s] of rail.stations.entries()){
+        if(s.grandTerminal)continue;
+        for(const {x,y,z,edge} of forwardSeats)
+            addBench(s.name,'forward',s.model,new THREE.Vector3(x,y,z),new THREE.Vector3(edge-.72,s.platform.y-s.model.position.y,z));
+        const back=rail.reversePlatforms[i];
+        for(const {x,y,z,edge} of back.benchSeats)
+            addBench(s.name,'reverse',back.root,new THREE.Vector3(x,y,z),new THREE.Vector3(edge-.72,-.075,z));
+    }
+    const terminal=window.grandTerminal;
+    if(terminal)for(const b of terminal.solids){
+        const platform=b.name==='Platform bench';
+        if(!platform&&b.name!=='Waiting lounge bench seat')continue;
+        const x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2;
+        const front=platform?new THREE.Vector3(x<0?b.maxX+.72:b.minX-.72,18,z):new THREE.Vector3(x,.08,b.minZ-.72);
+        addBench(terminal.station.name,platform?(x<0?'reverse':'forward'):'hall',terminal.group,new THREE.Vector3(x,b.maxY,z),front);
+    }
+    function nearbyBench(p){
+        if(rail.aboard||window.riverBoat?.aboard||window.crystalWings?.flying||!isGrounded)return null;
+        if(seated)return seated.exit;
+        let nearest=null,best=Infinity;
+        for(let x=Math.floor((p.x-1.45)/benchCell);x<=Math.floor((p.x+1.45)/benchCell);x++){
+            for(let z=Math.floor((p.z-1.45)/benchCell);z<=Math.floor((p.z+1.45)/benchCell);z++){
+                for(const item of benchGrid.get(x+','+z)||[]){
+                    const d=p.distanceToSquared(item.pos);
+                    if(d<best&&d<item.radius**2&&Math.abs(p.y-item.pos.y)<.58){best=d;nearest=item;}
+                }
+            }
+        }
+        return nearest;
+    }
+    function setSeatPosition(p){
+        playerGroup.position.copy(p);currentGroundY=p.y;jumpVelocityY=jumpY=0;isGrounded=true;
+    }
+    function standBench(){
+        if(!seated)return false;
+        const {item,anchor}=seated;seated=null;isSitting=false;
+        if(playerGroup.position.distanceToSquared(anchor)<1)setSeatPosition(item.pos);
+        return true;
+    }
+    function sitBench(item){
+        if(item?.type!=='station_bench'||nearbyBench(playerGroup.position)!==item||!gameState.isPlaying||gameState.inDialogue||riding)return false;
+        const anchor=item.top.clone();
+        anchor.y-=(HERO_COLLECTION.rig.leg_L[1][1]-.27)*playerGroup.scale.y;
+        seated={item,anchor,exit:{...item,pos:anchor,prompt:'E · Đứng dậy'}};
+        setSeatPosition(anchor);isSitting=true;playerGroup.rotation.y=item.yaw;
+        heroMotion.stop();playerLife.resetFall();
+        showNotification('Đang ngồi chờ tàu · Nhấn E, C hoặc di chuyển để đứng dậy.');
+        return true;
+    }
+    for(const s of rail.stations){
+        if(!s.infield&&!groundYardNames.has(s.name))continue;
+        s.model.updateWorldMatrix(true,false);
+        const back=s.model.worldToLocal(s.returnPlatform.clone()),top=Math.min(s.platform.y,s.returnPlatform.y);
+        for(const z of [44,-44,48,-48]){
+            const length=7-back.x;
+            if(length<2)continue;
+            const from=s.model.localToWorld(new THREE.Vector3(7,0,z)).setY(top+.012);
+            const to=s.model.localToWorld(new THREE.Vector3(back.x,0,z)).setY(top+.012);
+            let clear=true;
+            for(let x=0;x<=length;x+=1.5){
+                const p=from.clone().lerp(to,x/length),ground=rail.terrainHeight(p.x,p.z);
+                if(Math.abs(ground-top)>.42||rail.railWaterAt(p.x,p.z)!==null||checkCollision(p.x,p.z,top,.38)){clear=false;break;}
+            }
+            if(!clear)continue;
+            const path=new THREE.Group();path.name='StationGroundCrossing';path.position.copy(s.model.position);path.rotation.y=s.yaw;root.add(path);
+            const art=stationAccessGeometry(path,materials),y=top-path.position.y;
+            art.box((7+back.x)/2,y-.035,z,length+1,.094,3.3,'teal');
+            for(let x=back.x+.4;x<7;x+=.9)art.box(x,y+.018,z,.32,.012,2.45,'gold');
+            art.finish();
+            crossings.push({name:s.name,path,from,to,minX:back.x-.5,maxX:7.5,z,y:top+.012});
+            break;
+        }
+    }
     for(const [index,s] of rail.stations.entries()){if(window.gameBoot.shouldYield())await window.gameBoot.yield();
-        if(s.grandTerminal)continue;const back=rail.reversePlatforms[index],gap=Math.max(s.platform.y-rail.terrainHeight(s.platform.x,s.platform.z),s.returnPlatform.y-rail.terrainHeight(s.returnPlatform.x,s.returnPlatform.z));
+        if(s.grandTerminal||s.flushYard||groundTransferNames.has(s.name))continue;const back=rail.reversePlatforms[index],gap=Math.max(s.platform.y-rail.terrainHeight(s.platform.x,s.platform.z),s.returnPlatform.y-rail.terrainHeight(s.returnPlatform.x,s.returnPlatform.z));
         if(gap<5&&s.access.kind!=='lift'&&back.access?.kind!=='lift'&&Math.abs(s.platform.y-s.returnPlatform.y)<2.5)continue;
         const f=new THREE.Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw)),origin=s.model.position;
         // Put the interchange at the end which avoids the existing hillside
@@ -154,6 +247,27 @@ async function installStationMobility(){
         stationAccessSign(bridge,s.name,'CẦU BỘ HÀNH · XUÔI ↔ NGƯỢC',new THREE.Vector3(0,2.4,delta.length()/2),Math.PI/2);
         transfers.push({station:index,name:s.name,root:group,lifts:links,bridge,bridgeY,surfaces,solids,along,placementScore:placement.score,span:delta.length(),endpoints:[a,b]});
     }
+    const suongLam=rail.stations.find(s=>s.name==='Ga Làng Sương Lam Đông');
+    if(suongLam){
+        const fence=new THREE.Group();fence.name='Sương Lam Đông · Lan can mép sông';suongLam.model.add(fence);
+        const solids=suongLam.access.solids,art=stationAccessGeometry(fence,materials,[],solids);
+        function base(x,z){
+            const p=suongLam.model.localToWorld(new THREE.Vector3(x,0,z));
+            return Math.max(suongLam.slabTop,rail.terrainHeight(p.x,p.z))-suongLam.model.position.y;
+        }
+        for(const [x,z,span,alongX] of [[33.8,-6,82,false],[22.4,-47,22.8,true]]){
+            const n=Math.ceil(span/2.2),length=span/n;
+            for(let i=0;i<n;i++){
+                const offset=(i+.5)*length-span/2,px=x+(alongX?offset:0),pz=z+(alongX?0:offset),y=base(px,pz);
+                const w=alongX?length+.02:.16,d=alongX?.16:length+.02;
+                solids.push({minX:px-w/2,maxX:px+w/2,minZ:pz-d/2,maxZ:pz+d/2,minY:y+.05,maxY:y+1.28});
+                for(const h of [.32,.76])art.box(px,y+h,pz,w,.1,d,'teal');
+                art.box(px,y+1.28,pz,w+.04,.10,d+.04,'gold');
+                art.box(px,y+.72,pz,.22,1.44,.22,'steel');
+            }
+        }
+        art.finish();suongLam.riverFence=fence;
+    }
     root.updateWorldMatrix(true,true);
     const hud=document.createElement('div');hud.className='station-mobility-hud';hud.hidden=true;hud.innerHTML='<strong></strong><span></span><button type="button" aria-keyshortcuts="E"></button>';document.body.append(hud);const button=hud.querySelector('button');
     const floorButtons = document.createElement('div');
@@ -179,10 +293,17 @@ async function installStationMobility(){
         playerLife.resetFall();
         return true;
     }
-    function interact(){const target=nearest();if(!target||rail.aboard||gameState.inDialogue)return false;const {lift,floor,inside}=target;if(lift.busy)return true;if(inside){selectFloor(lift.floor===0?1:0);}else if(lift.floor!==floor)lift.request(floor);else showNotification('Thang đã đến. Bước vào cabin, nhấn E để đi.');return true;}
+    function interact(){const target=nearest();if(!target||seated||rail.aboard||gameState.inDialogue)return false;const {lift,floor,inside}=target;if(lift.busy)return true;if(inside){selectFloor(lift.floor===0?1:0);}else if(lift.floor!==floor)lift.request(floor);else showNotification('Thang đã đến. Bước vào cabin, nhấn E để đi.');return true;}
     button.onclick=interact;
     function localBoxBlocked(object,solids,x,z,y,radius){const q=object.worldToLocal(new THREE.Vector3(x,y,z));return solids.some(b=>q.y+PLAYER_HEIGHT>b.minY&&q.y<b.maxY&&q.x+radius>b.minX&&q.x-radius<b.maxX&&q.z+radius>b.minZ&&q.z-radius<b.maxZ);}
-    function support(x,z,y){let top=-Infinity;for(const lift of stationLiftRegistry)if(Math.hypot(x-lift.root.position.x,z-lift.root.position.z)<480)top=Math.max(top,lift.support(x,z,y));for(const t of transfers){if(Math.hypot(x-t.bridge.position.x,z-t.bridge.position.z)>t.span+8)continue;const q=t.bridge.worldToLocal(new THREE.Vector3(x,y,z));for(const b of t.surfaces)if(q.x>=b.minX&&q.x<=b.maxX&&q.z>=b.minZ&&q.z<=b.maxZ&&q.y>=b.maxY-MAX_STEP_HEIGHT-.01)top=Math.max(top,t.bridge.position.y+b.maxY);}return top;}
+    function support(x,z,y){let top=-Infinity;for(const lift of stationLiftRegistry)if(Math.hypot(x-lift.root.position.x,z-lift.root.position.z)<480)top=Math.max(top,lift.support(x,z,y));for(const t of transfers){if(Math.hypot(x-t.bridge.position.x,z-t.bridge.position.z)>t.span+8)continue;const q=t.bridge.worldToLocal(new THREE.Vector3(x,y,z));for(const b of t.surfaces)if(q.x>=b.minX&&q.x<=b.maxX&&q.z>=b.minZ&&q.z<=b.maxZ&&q.y>=b.maxY-MAX_STEP_HEIGHT-.01)top=Math.max(top,t.bridge.position.y+b.maxY);}
+        for(const c of crossings){
+            if(Math.hypot(x-c.path.position.x,z-c.path.position.z)>90||y<c.y-MAX_STEP_HEIGHT-.01)continue;
+            const q=c.path.worldToLocal(new THREE.Vector3(x,y,z));
+            if(q.x>=c.minX&&q.x<=c.maxX&&Math.abs(q.z-c.z)<=1.65)top=Math.max(top,c.y);
+        }
+        return top;
+    }
     function blocked(x,z,y,radius=.35){for(const lift of stationLiftRegistry)if(Math.hypot(x-lift.root.position.x,z-lift.root.position.z)<480&&lift.blocked(x,z,y,radius))return true;for(const t of transfers)if(Math.hypot(x-t.bridge.position.x,z-t.bridge.position.z)<t.span+8&&localBoxBlocked(t.bridge,t.solids,x,z,y,radius))return true;return false;}
     function update(dt){const active=gameState.isPlaying&&!gameState.inDialogue&&!document.querySelector('.modal-overlay.active');root.visible=gameState.isPlaying;if(!active){hud.hidden=true;return;}
         if(riding&&(gameState.health<=0||Math.hypot(playerGroup.position.x-riding.worldPoint(riding.floor,true).x,playerGroup.position.z-riding.worldPoint(riding.floor,true).z)>6))riding=null;
@@ -191,7 +312,13 @@ async function installStationMobility(){
         choices.forEach((choice,index) => { choice.disabled = lift.busy || index === lift.floor; });
         button.disabled=lift.busy;button.textContent=lift.busy?'Vui lòng chờ':inside?'E · '+lift.labels[lift.floor===0?1:0].replace(/^\d · /,'Đi đến '):lift.floor!==floor?'E · Gọi thang máy':'E · Thang đã đến — bước vào cabin';
     }
-    function vertical(){if(!riding)return false;keys.jump=false;jumpVelocityY=0;currentGroundY=playerGroup.position.y;isGrounded=true;return true;}
+    function vertical(){
+        if(seated){
+            if(isSitting&&playerGroup.position.distanceToSquared(seated.anchor)<.16){setSeatPosition(seated.anchor);return true;}
+            seated=null;
+        }
+        if(!riding)return false;keys.jump=false;jumpVelocityY=0;currentGroundY=playerGroup.position.y;isGrounded=true;return true;
+    }
     window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='e'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||!gameState.isPlaying||document.querySelector('.modal-overlay.active')||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;if(interact()){e.preventDefault();e.stopImmediatePropagation();}},true);
     window.addEventListener('keydown', event => {
         if (!['1','2','3'].includes(event.key) || event.repeat || event.ctrlKey || event.altKey || event.metaKey || !gameState.isPlaying || gameState.inDialogue || document.querySelector('.modal-overlay.active')) return;
@@ -201,5 +328,5 @@ async function installStationMobility(){
         event.stopImmediatePropagation();
         selectFloor(Number(event.key)-1);
     }, true);
-    window.stationMobility={selectFloor,root,lifts:stationLiftRegistry,transfers,hud,interact,update,support,blocked,vertical,nearest,get riding(){return riding;}};
+    window.stationMobility={selectFloor,root,lifts:stationLiftRegistry,transfers,crossings,hud,interact,update,support,blocked,vertical,nearest,benches,nearbyBench,sitBench,standBench,get seatedBench(){return seated?.item??null;},get riding(){return riding;}};
 }
